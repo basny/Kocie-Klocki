@@ -14,9 +14,9 @@
 <style>
 :root{color-scheme:light;
   --bg:light-dark(#ffd23f,#2a2238);--panel:light-dark(#fff8e1,#3a3150);--ink:light-dark(#2b1d0e,#fdf4e3);
-  --soft:light-dark(#7a5a2b,#cbbfe0);--ten:#1e6fd9;--one:#e63946;--green:#2a9d4b;--pick:#ff8c1a;--line:light-dark(#2b1d0e22,#ffffff22)}
+  --soft:light-dark(#7a5a2b,#cbbfe0);--ten:#1e6fd9;--one:#e63946;--green:#1f7a3a;--pick:#ff8c1a;--line:light-dark(#2b1d0e22,#ffffff22)}
 :root[data-theme]{color-scheme:light}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 20px/1.3 "Baloo 2",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 button{font:inherit;color:inherit;border:0;cursor:pointer;border-radius:22px;min-height:64px;min-width:64px;padding:8px 18px;background:var(--panel);box-shadow:0 5px 0 var(--line)}
@@ -36,7 +36,7 @@ main>*{flex-shrink:0}
 .say .kot{width:84px;height:84px;object-fit:contain;flex:none}
 .kot{object-fit:contain}.big2{width:100px;height:100px}
 .score{font-size:22px;font-weight:800}.score .kot{width:48px;height:48px}
-#heard{font-size:16px;color:var(--soft);text-align:center}
+#heard{font-size:19px;font-weight:700;color:var(--ink);text-align:center;background:var(--panel);border-radius:16px;margin:6px auto 0;padding:0 14px;width:fit-content}#heard:empty{display:none}
 .big{font-size:72px;font-weight:800;line-height:1}
 .mini .brick{width:22px;height:9px;border-radius:3px;box-shadow:inset 0 -2px 0 #0002}
 .mini .brick:before,.mini .brick:after{width:7px;height:4px;top:-3px}
@@ -55,7 +55,7 @@ main>*{flex-shrink:0}
 @keyframes pop{from{transform:scale(.6)}to{transform:scale(1)}}
 .menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px}
 .menu button{min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:24px;font-weight:800;border-radius:28px}
-.menu .ico{display:flex;align-items:flex-end;justify-content:center;gap:6px;min-height:60px}
+.menu .ico{overflow:hidden;max-width:100%;display:flex;align-items:flex-end;justify-content:center;gap:6px;min-height:60px}
 .menu .adv{grid-column:1/-1;background:var(--pick);color:#2b1d0e;flex-direction:row;gap:20px;min-height:110px;font-size:30px}
 .menu .adv svg{width:90px;height:90px}
 button .mini{display:inline-flex;align-items:flex-end;gap:6px}
@@ -63,7 +63,7 @@ button .mini{display:inline-flex;align-items:flex-end;gap:6px}
 .pad button{font-size:34px;font-weight:800}
 .answer{font-size:64px;font-weight:800;min-width:2.4ch;text-align:center;background:var(--panel);border-radius:20px;padding:0 16px;min-height:80px}
 .split{display:flex;flex-direction:column-reverse;gap:2px}
-.split .brick{width:70px;height:34px}
+.split .brick{width:84px;height:40px}
 .split .brick:before,.split .brick:after{width:20px;height:9px;top:-8px}
 .found{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .found span{background:var(--panel);border-radius:16px;padding:4px 14px;font-weight:800;font-size:26px}
@@ -87,10 +87,12 @@ button .mini{display:inline-flex;align-items:flex-end;gap:6px}
 .die i{border-radius:50%;background:#2b1d0e;visibility:hidden}.die i.v{visibility:visible}
 .bowls{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:flex-end}
 .bowl{display:flex;flex-direction:column;align-items:center;gap:6px}
-.bowl button{min-width:130px;min-height:110px;border-radius:0 0 60px 60px;background:#e8d5b5;display:flex;flex-wrap:wrap-reverse;align-content:flex-start;justify-content:center;gap:4px;padding:10px}
+.bowl button{min-width:160px;min-height:130px;border-radius:0 0 70px 70px;background:#f2b880;border:4px solid #8a5a2b;display:flex;flex-wrap:wrap-reverse;align-content:flex-start;justify-content:center;gap:4px;padding:10px}
 .bowl .c{width:90px;height:110px}
-.fish{width:38px;height:31px;object-fit:contain}
-.pile{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px;margin:0 auto;min-height:26px}
+.fish{width:54px;height:44px;object-fit:contain}
+.bowl .fish{width:40px;height:33px}
+.bowl [data-u][disabled]{visibility:hidden}
+.pile{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:640px;margin:0 auto;min-height:72px;background:var(--panel);border-radius:26px;padding:10px 16px;box-shadow:0 5px 0 var(--line)}
 .mirror{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:min(100%,460px);margin:0 auto;position:relative}
 .mirror:after{content:"";position:absolute;left:50%;top:-8px;bottom:-8px;width:4px;margin-left:-2px;background:var(--pick);border-radius:2px}
 .cell{aspect-ratio:1;border-radius:8px;background:var(--c,#0000000d);border:2px solid #0000001a}
@@ -105,7 +107,7 @@ button .mini{display:inline-flex;align-items:flex-end;gap:6px}
 .chap{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .chap span{width:36px;height:36px;border-radius:50%;background:#0001;display:flex;align-items:center;justify-content:center;font-weight:800}
 .chap span.d{background:var(--green);color:#fff}.chap span.c{background:var(--pick);color:#2b1d0e}
-.menu.place button{min-height:320px;font-size:28px}
+.menu.place button{min-height:clamp(150px,28vh,320px);font-size:28px}
 .mapwrap{flex:1 0 auto;display:flex;justify-content:center}
 .map{position:relative;width:min(100%,calc((100vh - 270px) * 4 / 3));aspect-ratio:4/3;border-radius:32px;overflow:hidden;box-shadow:0 6px 0 var(--line)}
 .map>img{width:100%;height:100%;display:block}
@@ -118,6 +120,17 @@ button .mini{display:inline-flex;align-items:flex-end;gap:6px}
 body[data-bg]:not([data-bg=""]){background:var(--bg) var(--img) center/cover no-repeat}
 body[data-bg=budowa]{--img:url(img/tlo-budowa.webp)}body[data-bg=park]{--img:url(img/tlo-park.webp)}body[data-bg=kuchnia]{--img:url(img/tlo-kuchnia.webp)}body[data-bg=pracownia]{--img:url(img/tlo-pracownia.webp)}
 body[data-bg]:not([data-bg=""]) .stage{background:color-mix(in srgb,var(--panel) 72%,transparent)}
+.eq{font-size:52px;font-weight:800;text-align:center;line-height:1.1}
+.frame{display:grid;grid-template-columns:repeat(5,var(--dot,64px));gap:6px;background:#fff8;border:4px solid var(--ink);border-radius:14px;padding:8px}
+.frame i,.extra i{width:var(--dot,64px);height:var(--dot,64px);border-radius:50%;display:block}
+.frame i{background:#0000000d}.frame i.a{background:var(--ten)}.frame i.b{background:var(--one)}
+.extra{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:360px}.extra i{background:var(--one);cursor:pointer;animation:pop .25s}
+.stars{font-size:34px;letter-spacing:4px}
+.lvl{display:flex;align-items:center;gap:8px;margin:4px 0}.lvl span{flex:1}
+@media(max-height:860px){:root{--dot:52px}}
+@media(max-height:780px){.say .kot{width:60px;height:60px}.say p{font-size:21px}.say{padding:6px 14px}main{gap:10px;padding-top:8px}
+  .stage{min-height:200px}.pad button,.row button{min-height:56px}.answer{min-height:64px;font-size:52px}.big{font-size:60px}header h1{font-size:28px}button{min-height:56px}
+  .skill{padding:8px 14px}.mirror{width:min(100%,380px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -129,11 +142,12 @@ body[data-bg]:not([data-bg=""]) .stage{background:color-mix(in srgb,var(--panel)
 const KEY = 'kocie-klocki-v1';
 const blank = () => ({
   skills: {build: {lvl: 0, streak: 0, done: 0, hints: 0}, count: {lvl: 0, streak: 0, done: 0, hints: 0}, split: {done: 0, towers: {}}, dad: {done: 0},
-    path: {done: 0, miss: 0}, bowls: {lvl: 0, streak: 0, done: 0, hints: 0}, mirror: {lvl: 0, streak: 0, done: 0}, beads: {lvl: 0, streak: 0, done: 0, hints: 0}},
-  adv: {ch: 0, prog: 0, on: false}, days: {}, limit: 15, voice: true
+    path: {done: 0, miss: 0}, bowls: {lvl: 0, streak: 0, done: 0, hints: 0}, mirror: {lvl: 0, streak: 0, done: 0}, beads: {lvl: 0, streak: 0, done: 0, hints: 0},
+    jump: {lvl: 0, streak: 0, done: 0, hints: 0}},
+  adv: {ch: 0, prog: 0, on: false}, days: {}, limit: 15, voice: true, stars: 0, why: 0
 });
 let S;
-const load = raw => { const b = blank(), d = raw || {}; return Object.assign(b, d, {skills: Object.assign(b.skills, d.skills), adv: Object.assign(b.adv, d.adv)}); };
+const load = raw => { const b = blank(), d = raw || {}; const sk = Object.assign(b.skills, d.skills); for (const k in b.skills) sk[k] = Object.assign(blank().skills[k], sk[k]); return Object.assign(b, d, {skills: sk, adv: Object.assign(b.adv, d.adv)}); };
 try { S = load(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = blank(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} window.claude?.hot?.snapshot?.(() => ({S})); };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -145,6 +159,15 @@ const tired = () => day().sec >= (S.limit + extra) * 60 && view !== 'tired' && v
 
 const RANGES = [[11, 20], [20, 40], [20, 60], [10, 99]];
 const levelUp = (sk, max = RANGES.length - 1) => { sk.streak++; if (sk.streak >= 3 && sk.lvl < max) { sk.lvl++; sk.streak = 0; return true; } return false; };
+/* sukces i pomyłka: poziom w górę po 3 dobrych z rzędu, w dół po 2 pomyłkach z rzędu (cel: 70–80% sukcesów) */
+const success = (sk, hinted, max) => { sk.done++; sk.fails = 0; return hinted ? (sk.streak = 0, false) : levelUp(sk, max); };
+const missed = sk => { sk.fails = (sk.fails || 0) + 1; sk.streak = 0; if (sk.fails >= 2 && sk.lvl > 0) { sk.lvl--; sk.fails = 0; } save(); };
+/* co trzeci sukces: pytanie o sposób (styl japoński) */
+const WHY = ['Jak to policzyłaś?', 'Da się to zrobić inaczej?', 'Skąd wiesz, że dobrze?', 'Jak na to wpadłaś? Opowiedz tacie.'];
+let whyDelay = 0;
+const why = () => { S.why = (S.why || 0) + 1; if (S.why % 3) return ''; whyDelay = 3000; return ' ' + WHY[(S.why / 3) % WHY.length]; };
+/* przycisk dla rodzica: przytrzymaj */
+const hold = (el, ms, fn) => { let tm; el.onpointerdown = () => { tm = setTimeout(fn, ms); }; el.onpointerup = el.onpointerleave = el.onpointercancel = () => clearTimeout(tm); };
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pickN = sk => { const [a, b] = RANGES[sk.lvl]; return rnd(a, b); };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -161,6 +184,9 @@ function say(t) {
   if (!plVoice && tts) { tts.speak(t, {language: 'pl', rate: .95}).catch(() => {}); return; }
   try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'pl-PL'; if (plVoice) u.voice = plVoice; u.rate = .92; speechSynthesis.speak(u); } catch {}
 }
+
+/* iOS odtwarza mowę dopiero po pierwszym dotknięciu: wtedy powtórz ostatnie zdanie, jeśli nic nowego nie zabrzmiało */
+document.addEventListener('pointerdown', () => setTimeout(() => { try { if (!speechSynthesis.speaking) say(lastSay); } catch {} }, 350), {once: true, capture: true});
 
 /* ================= mowa: dziecko mówi ================= */
 const UNITS = {zero: 0, jeden: 1, jedna: 1, jedno: 1, dwa: 2, dwie: 2, trzy: 3, cztery: 4, 'pięć': 5, 'sześć': 6, siedem: 7, osiem: 8, 'dziewięć': 9};
@@ -188,6 +214,7 @@ const CMDS = [
   [/zbuduj|buduj/, () => go('build')],
   [/ile tu|policz/, () => go('count')],
   [/roz[lł][oó][zż]/, () => go('split')],
+  [/przez|dziesi[aą]tk/, () => go('jump')],
   [/[sś]cie[zż]k|plansz|wy[sś]cig/, () => go('path')],
   [/misk|rybk/, () => go('bowls')],
   [/lustr|symetr/, () => go('mirror')],
@@ -205,7 +232,7 @@ function heard(text) {
   say('Nie rozumiem. Powiedz liczbę albo dotknij ekranu.');
 }
 const mic = document.getElementById('mic');
-let dict = null;
+let dict = null, micErr = '';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SR) mic.hidden = false;
 mic.onclick = () => {
@@ -216,10 +243,10 @@ mic.onclick = () => {
     const rec = new SR(); rec.lang = 'pl-PL'; rec.interimResults = false; rec.maxAlternatives = 3;
     rec.onstart = () => mic.classList.add('on');
     rec.onend = () => mic.classList.remove('on');
-    rec.onerror = e => { mic.classList.remove('on'); if (/not-allowed|service-not-allowed/.test(e.error)) { mic.hidden = true; say('Mikrofon jest wyłączony. Dotykaj ekranu.'); } };
+    rec.onerror = e => { mic.classList.remove('on'); if (/not-allowed|service-not-allowed|audio-capture/.test(e.error)) { mic.hidden = true; micErr = e.error; say('Mikrofon nie działa. Dotykaj ekranu.'); } };
     rec.onresult = e => { const alts = [...e.results[0]].map(a => a.transcript); heard(alts.find(a => parseNum(a) !== null && st.onNum) || alts[0]); };
     rec.start();
-  } catch { mic.hidden = true; }
+  } catch { mic.hidden = true; micErr = 'start'; }
 };
 
 /* ================= rysunki ================= */
@@ -237,6 +264,9 @@ const tower = (i = 0, tap) => `<div class="tower" ${tap ? `data-t="${i}" role="b
 const singles = (n, tap) => `<div class="loose">${Array.from({length: n}, (_, i) => `<div ${tap ? `class="single" data-s="${i}" role="button"` : ''}>${brick('var(--one)')}</div>`).join('')}</div>`;
 const blocks = (t, s, tap) => Array.from({length: t}, (_, i) => tower(i, tap)).join('') + (s ? singles(s, tap) : '');
 const happy = () => { const s = M.querySelector('.say .kot'); if (s) s.outerHTML = cat('happy'); };
+const eqTens = n => { const t = Math.floor(n / 10) * 10, u = n % 10; return t && u ? `${n} = ${t} + ${u}` : `${n}`; };
+const addBtns = () => `<button id="addT" aria-label="dodaj wieżę"><span class="mini">+ ${tower()}</span></button><button id="subT" aria-label="zabierz wieżę"><span class="mini">− ${tower()}</span></button>
+  <button id="addS" aria-label="dodaj klocek">+ ${brick('var(--one)')}</button><button id="subS" aria-label="zabierz klocek">− ${brick('var(--one)')}</button>`;
 const keepSay = () => { const el = document.getElementById('sayText'); if (el) el.textContent = lastSay; };
 
 /* klawiatura liczbowa (wspólna) */
@@ -256,12 +286,15 @@ const CHAPTERS = [
 ];
 const houseSvg = c => c > 0 ? `<img class="house" src="${IMG('dom-' + Math.min(c, 7))}" alt="Dom kotka">`
   : `<svg class="house" viewBox="0 0 400 300" aria-label="Plac pod dom"><path d="M40 272 H360 M70 252 V145 L200 50 L330 145 V252" fill="none" stroke="#2b1d0e55" stroke-width="5" stroke-dasharray="12 9"/></svg>`;
+/* kolejne domy są odrobinę dłuższe */
+const goal = ch => ch.goal + (S.stars ? 1 : 0);
 /* każda gra po sukcesie woła won(rodzaj, następnaRunda) */
 function won(kind, nextRound, delay = 2300) {
+  delay += whyDelay; whyDelay = 0;
   setTimeout(() => {
     if (view !== kind) return;
     const a = S.adv, ch = CHAPTERS[a.ch];
-    if (a.on && ch && ch.game === kind) { a.prog++; save(); if (a.prog >= ch.goal) { a.ch++; a.prog = 0; save(); go('adventure', true); return; } }
+    if (a.on && ch && ch.game === kind) { a.prog++; save(); if (a.prog >= goal(ch)) { a.ch++; a.prog = 0; save(); go('adventure', true); return; } }
     nextRound();
   }, delay);
 }
@@ -273,11 +306,12 @@ const GAMES = {
   count: [() => `${tower()}${tower()}${singles(2)}`, 'Ile tu jest?'],
   split: [() => `<div class="tower">${brick().repeat(4)}${brick('var(--pick)').repeat(3)}</div>`, 'Rozłóż wieżę'],
   dad: [() => `${singles(4)}`, 'Zadanie dla taty'],
+  jump: [() => `<span style="font-size:34px;font-weight:800">8+5</span>`, 'Przez dziesiątkę'],
   mirror: [() => `<div style="display:grid;grid-template-columns:repeat(4,16px);gap:2px">${[1, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0].map(x => `<div class="cell" style="--c:${x ? 'var(--one)' : '#0001'}"></div>`).join('')}</div>`, 'Kocie lustro'],
   beads: [() => `${['#e63946', '#1e6fd9', '#e63946', '#1e6fd9'].map(c => `<svg width="24" height="24"><circle cx="12" cy="12" r="11" fill="${c}"/></svg>`).join('')}`, 'Kocie koraliki'],
 };
 const PLACES = {
-  budowa: {title: 'Plac budowy', say: 'Plac budowy! Tu budujemy i liczymy klocki.', games: ['build', 'count', 'split', 'dad']},
+  budowa: {title: 'Plac budowy', say: 'Plac budowy! Tu budujemy i liczymy klocki.', games: ['build', 'count', 'jump', 'split', 'dad']},
   pracownia: {title: 'Pracownia', say: 'Pracownia! Tu rysujemy i nawlekamy koraliki.', games: ['mirror', 'beads']},
 };
 const O = '#2b1d0e';
@@ -308,26 +342,25 @@ function go(v, arg) {
   if (v === 'home') S.adv.on = false;
   view = v; st = {}; M.onclick = null; document.body.dataset.bg = BG[v] || ''; document.getElementById('heard').textContent = ''; V[v](arg); save();
 }
-const BG = {build: 'budowa', count: 'budowa', split: 'budowa', dad: 'budowa', place: 'budowa', path: 'park', bowls: 'kuchnia', mirror: 'pracownia', beads: 'pracownia', adventure: 'park', skills: 'park'};
-const advLine = kind => { const a = S.adv, ch = CHAPTERS[a.ch]; return a.on && ch?.game === kind ? `<div class="chap">${Array.from({length: ch.goal}, (_, i) => `<span class="${i < a.prog ? 'd' : ''}">${i + 1}</span>`).join('')}</div>` : ''; };
+const BG = {build: 'budowa', count: 'budowa', jump: 'budowa', split: 'budowa', dad: 'budowa', place: 'budowa', path: 'park', bowls: 'kuchnia', mirror: 'pracownia', beads: 'pracownia', adventure: 'park', skills: 'park'};
+const advLine = kind => { const a = S.adv, ch = CHAPTERS[a.ch]; return a.on && ch?.game === kind ? `<div class="chap">${Array.from({length: goal(ch)}, (_, i) => `<span class="${i < a.prog ? 'd' : ''}">${i + 1}</span>`).join('')}</div>` : ''; };
 
 const V = {
   home() {
     T.textContent = 'Kocie miasteczko';
     M.innerHTML = sayBox('Cześć! Dokąd idziemy?') + `<div class="mapwrap">${mapSvg()}</div>
-      <div class="row" style="justify-content:flex-end"><button class="small" id="lock" aria-label="Dla rodzica (przytrzymaj)">🔒</button></div>`;
+      <div class="row" style="justify-content:flex-end"><button class="small" id="lock" aria-label="Dla rodzica">🔒</button></div>`;
     say('Cześć! Dokąd idziemy? Dotknij miejsca na mapie.' + (mic.hidden ? '' : ' Możesz też do mnie mówić.'));
     /* rodzic: przytrzymaj kłódkę 2 sekundy */
-    const lock = document.getElementById('lock'); let tm;
-    lock.onpointerdown = () => { tm = setTimeout(() => go('parent'), 1500); };
-    lock.onpointerup = lock.onpointerleave = () => clearTimeout(tm);
-    lock.onclick = () => say('To miejsce dla rodzica. Rodzic przytrzymuje kłódkę.');
+    const lock = document.getElementById('lock');
+    hold(lock, 2500, () => go('parent'));
+    lock.onclick = () => say('To miejsce tylko dla rodzica.');
   },
 
   place(name) {
     const P = PLACES[name] || PLACES.budowa;
     T.textContent = P.title;
-    M.innerHTML = sayBox(P.say) + `<div class="menu place">${P.games.map(k => `<button data-go="${k}"><span class="ico">${GAMES[k][0]()}</span>${GAMES[k][1]}</button>`).join('')}</div>`;
+    M.innerHTML = sayBox(P.say) + `<div class="menu place">${P.games.map(k => `<button data-go="${k}"><span class="ico mini">${GAMES[k][0]()}</span>${GAMES[k][1]}</button>`).join('')}</div>`;
     say(P.say);
   },
 
@@ -336,10 +369,11 @@ const V = {
     S.adv.on = true;
     const a = S.adv, ch = CHAPTERS[a.ch], done = a.ch >= CHAPTERS.length, prev = CHAPTERS[a.ch - 1];
     const steps = `<div class="chap">${CHAPTERS.map((c, i) => `<span class="${i < a.ch ? 'd' : i === a.ch ? 'c' : ''}">${i + 1}</span>`).join('')}</div>`;
-    const text = done ? 'Dom jest gotowy! Kotek Klocek się wprowadza. Dziękuję! Pokaż dom tacie.'
+    if (done && !a.star) { a.star = true; S.stars = (S.stars || 0) + 1; save(); }
+    const text = done ? `Dom jest gotowy! Kotek Klocek się wprowadza. Dziękuję! Masz już ${S.stars} ${plural(S.stars, 'gwiazdkę', 'gwiazdki', 'gwiazdek')} za domy. Pokaż dom tacie.`
       : (fromWin && prev ? `${prev.part} gotowe! ` : '') + ch.text;
     M.innerHTML = sayBox(text, done || fromWin ? 'happy' : 'ok') + `<div class="stage" style="align-items:center;flex-direction:column">${houseSvg(a.ch)}${steps}</div>
-      <div class="row">${done ? '<button id="reset" class="small">Zbuduj nowy dom</button>' : '<button class="go" id="next">Dalej ➜</button>'}</div>`;
+      ${done ? `<div class="row stars" aria-label="gwiazdki">${'⭐'.repeat(Math.min(S.stars, 12))}</div>` : ''}<div class="row">${done ? '<button id="reset" class="go">Zbuduj dom dla kolejnego kotka ➜</button>' : '<button class="go" id="next">Dalej ➜</button>'}</div>`;
     say(text);
     M.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -354,33 +388,32 @@ const V = {
     const sk = S.skills.build;
     st = {n: pickN(sk), t: 0, s: 0, hinted: false};
     const draw = () => {
-      M.innerHTML = sayBox('') + advLine('build') + `<div class="row"><span class="big">${st.n}</span></div>
-        <div class="stage">${blocks(st.t, st.s, true)}</div>
-        <div class="row"><button id="addT" aria-label="dodaj wieżę"><span class="mini">+ ${tower()}</span></button>
-        <button id="addS" aria-label="dodaj klocek">+ ${brick('var(--one)')}</button>
+      M.innerHTML = sayBox('') + advLine('build') + `<div class="row"><span class="big">${st.won ? eqTens(st.n) : st.n}</span></div>
+        <div class="stage">${blocks(st.t, st.s)}</div>
+        <div class="row">${addBtns()}
         <button id="hint" aria-label="podpowiedź">💡</button><button class="go" id="ok">Gotowe ✓</button></div>`;
       keepSay();
     };
     say(`Zbuduj liczbę ${st.n}. Wieża ma 10 klocków.`); draw();
     st.onNum = n => say(n === st.n ? `Tak, ${n}! Teraz zbuduj ją z klocków.` : `Budujemy ${st.n}.`);
     M.onclick = e => {
-      const b = e.target.closest('button,[data-t],[data-s]'); if (!b) return;
+      const b = e.target.closest('button'); if (!b || st.won) return;
       if (b.id === 'addT') { if (st.t < 9) st.t++; }
       else if (b.id === 'addS') { if (st.s < 19) st.s++; }
-      else if (b.dataset.t) st.t--;
-      else if (b.dataset.s) st.s--;
+      else if (b.id === 'subT') { if (st.t) st.t--; }
+      else if (b.id === 'subS') { if (st.s) st.s--; }
       else if (b.id === 'hint') { st.hinted = true; sk.hints++; const t = Math.floor(st.n / 10), s = st.n % 10;
         say(`${st.n} to ${t} ${plural(t, 'wieża', 'wieże', 'wież')} po 10 i ${s} ${plural(s, 'klocek', 'klocki', 'klocków')}.`); return; }
       else if (b.id === 'ok') {
         const have = st.t * 10 + st.s;
         if (have === st.n) {
-          sk.done++; const up = st.hinted ? (sk.streak = 0, false) : levelUp(sk); logIt(`Zbuduj ${st.n}${st.hinted ? ' (z podpowiedzią)' : ''}`);
-          happy(); say(`Jest ${st.n}! ${st.t ? st.t * 10 + ' i ' + st.s + '.' : ''} ${up ? 'Nowy poziom: większe liczby!' : ''}`);
+          const up = success(sk, st.hinted); logIt(`Zbuduj ${st.n}${st.hinted ? ' (z podpowiedzią)' : ''}`);
+          st.won = true; draw(); happy(); say(`Jest ${st.n}! ${st.t && st.s ? st.t * 10 + ' i ' + st.s + '.' : ''} ${up ? 'Nowy poziom: większe liczby!' : ''}${why()}`);
           won('build', V.build, 2600); return;
         }
         if (st.s >= 10) say(`Masz ${have}. Masz ${st.s} pojedynczych klocków. Może zrobisz z nich wieżę?`);
         else say(`Masz ${have}. Chcemy ${st.n}. ${have < st.n ? 'Trzeba więcej.' : 'Trochę za dużo.'} Spróbuj jeszcze raz.`);
-        st.hinted = true; return;
+        st.hinted = true; missed(sk); return;
       } else return;
       draw();
     };
@@ -391,19 +424,19 @@ const V = {
     T.textContent = 'Ile tu jest?';
     const sk = S.skills.count, n = pickN(sk);
     st = {n, ans: '', hinted: false};
-    const draw = () => { M.innerHTML = sayBox('') + advLine('count') + `<div class="stage">${blocks(Math.floor(n / 10), n % 10)}</div>` + padHtml(st.ans); keepSay(); };
+    const draw = () => { M.innerHTML = sayBox('') + advLine('count') + `<div class="stage">${blocks(Math.floor(n / 10), n % 10)}</div>` + (st.won ? `<div class="eq">${eqTens(n)}</div>` : padHtml(st.ans)); keepSay(); };
     const check = () => {
       if (+st.ans === n) {
-        sk.done++; const up = st.hinted ? (sk.streak = 0, false) : levelUp(sk); logIt(`Ile? ${n}${st.hinted ? ' (z podpowiedzią)' : ''}`);
-        draw(); happy(); say(`Tak! ${n}. ${up ? 'Nowy poziom!' : ''}`); won('count', V.count); return;
+        const up = success(sk, st.hinted); logIt(`Ile? ${n}${st.hinted ? ' (z podpowiedzią)' : ''}`);
+        st.won = true; draw(); happy(); say(`Tak! ${n}. ${up ? 'Nowy poziom!' : ''}${why()}`); won('count', V.count); return;
       }
-      st.hinted = true; st.ans = ''; draw();
+      st.hinted = true; st.ans = ''; missed(sk); draw();
       say('Hmm, sprawdźmy razem. Najpierw policz wieże po 10, potem pojedyncze klocki.');
     };
-    st.onNum = x => { st.ans = String(x); check(); };
+    st.onNum = x => { if (st.won) return; st.ans = String(x); check(); };
     say('Ile tu jest klocków? Wieża ma 10.'); draw();
     M.onclick = e => {
-      const b = e.target.closest('button'); if (!b) return;
+      const b = e.target.closest('button'); if (!b || st.won) return;
       if (padKey(b, st)) draw();
       else if (b.id === 'hint') { st.hinted = true; sk.hints++; const t = Math.floor(n / 10);
         say('Policzmy wieże: ' + Array.from({length: t}, (_, i) => (i + 1) * 10).join(', ') + (n % 10 ? `. I jeszcze ${n % 10}.` : '.')); }
@@ -437,10 +470,10 @@ const V = {
       } else { say(`${i} i ${n - i}. Ten już masz. A może inaczej?`); draw(); }
     };
     st.onNum = x => cut(x);
-    say(`Ta wieża ma ${n} klocków. Dotknij klocka i rozłóż ją na dwie części.`); draw();
+    say(`Ta wieża ma ${n} klocków. Dotknij klocka, a wieża rozłoży się na dwie części.`); draw();
     M.onclick = e => {
       const k = e.target.closest('[data-i]'), b = e.target.closest('button');
-      if (k) cut(+k.dataset.i);
+      if (k) cut(Math.min(+k.dataset.i + 1, n - 1));
       else if (b?.id === 'next') { st = {}; V.split(n === 10 ? 5 : n + 1); }
     };
   },
@@ -478,17 +511,20 @@ const V = {
     function roll() {
       st.roll = rnd(1, 6); st.target = Math.min(END, st.pos[st.turn] + st.roll);
       if (st.turn === 1 && st.mode === 'cat') { draw(); say(`Kotek wyrzucił ${st.roll}.`); setTimeout(() => view === 'path' && step(st.target), 1500); return; }
-      draw(); say(`${st.roll}! ${st.turn === 0 ? 'Gdzie stanie Twój kotek?' : 'Tato, gdzie stanie Twój kotek?'} Dotknij pola${mic.hidden ? '' : ' albo powiedz liczbę'}.`);
+      draw(); say(`${st.roll}! ${st.turn === 0 ? 'Policz skoki na głos.' : 'Tato, policz skoki na głos.'} Gdzie stanie kotek? Dotknij pola${mic.hidden ? '' : ' albo powiedz liczbę'}.`);
     }
-    function step(n) {
+    /* ruch pole po polu z liczeniem na głos (Siegler i Ramani); źle usłyszana liczba nie jest pomyłką */
+    function step(n, voice) {
       if (st.target === null || st.busy) return;
-      const from = st.pos[st.turn];
-      if (n !== st.target) {
-        S.skills.path.miss++; st.busy = true;
-        const seq = Array.from({length: st.target - from}, (_, i) => from + i + 1);
-        draw(seq); say(`Policzmy razem: ${seq.join(', ')}.`);
-        setTimeout(() => { st.busy = false; if (view === 'path') step(st.target); }, 1200 + seq.length * 700); return;
-      }
+      const from = st.pos[st.turn], t = st.target;
+      if (n !== t && voice) { say(`Słyszę ${n}. Policz jeszcze raz i dotknij pola.`); return; }
+      if (n !== t) S.skills.path.miss++;
+      const seq = Array.from({length: t - from}, (_, i) => from + i + 1), gap = n !== t ? 750 : 600;
+      st.busy = true; say((n !== t ? 'Policzmy razem: ' : '') + seq.join(', ') + '.');
+      seq.forEach((k, i) => setTimeout(() => { if (view !== 'path') return; st.pos[st.turn] = k; draw(seq.slice(0, i + 1)); }, 300 + i * gap));
+      setTimeout(() => { st.busy = false; if (view === 'path') arrive(t); }, 500 + seq.length * gap);
+    }
+    function arrive(n) {
       let land = n, msg = `Pole ${n}.`;
       if (FISH.includes(n) && n + 10 <= END) { land = n + 10; msg = `Rybka! Skok o 10. ${n} i 10 to ${land}.`; }
       st.pos[st.turn] = land; st.target = null;
@@ -502,7 +538,7 @@ const V = {
       say(msg + (st.turn === 1 ? (st.mode === 'dad' ? ' Teraz tata.' : ' Teraz kotek.') : ' Twoja kolej.'));
       if (st.turn === 1 && st.mode === 'cat') setTimeout(() => { if (view === 'path') roll(); }, 2000);
     }
-    st.onNum = n => step(n);
+    st.onNum = n => step(n, true);
     function click(e) {
       const sq = e.target.closest('[data-n]'), b = e.target.closest('button');
       if (sq && st.target !== null && !(st.turn === 1 && st.mode === 'cat')) step(+sq.dataset.n);
@@ -520,7 +556,7 @@ const V = {
     const colors = ['#f4a03a', '#9aa3ad', '#fff', '#6b4f3a'];
     const draw = () => {
       M.innerHTML = sayBox('') + advLine('bowls') + (st.ask
-        ? `<div class="stage"><div class="bowls">${st.b.map((x, i) => `<div class="bowl">${guest(i, 'c')}<button disabled style="opacity:1">${fishSvg().repeat(x)}</button></div>`).join('')}</div></div>` + padHtml(st.ans)
+        ? `<div class="stage"><div class="bowls">${st.b.map((x, i) => `<div class="bowl">${guest(i, 'c')}<button disabled style="opacity:1">${fishSvg().repeat(x)}</button></div>`).join('')}</div></div>` + (st.won ? `<div class="eq">${K * per} = ${Array(K).fill(per).join(' + ')}</div>` : padHtml(st.ans))
         : `<div class="pile">${fishSvg().repeat(st.pile)}</div>
            <div class="stage"><div class="bowls">${st.b.map((x, i) => `<div class="bowl">${guest(i, 'c')}<button data-b="${i}" aria-label="miska ${i + 1}">${fishSvg().repeat(x)}</button><button class="small" data-u="${i}" ${x ? '' : 'disabled'} aria-label="zabierz rybkę">↩</button></div>`).join('')}</div></div>
            <div class="row"><button id="hint" aria-label="podpowiedź">💡</button></div>`);
@@ -528,20 +564,20 @@ const V = {
     };
     const check = () => {
       if (+st.ans === st.per) {
-        sk.done++; const up = st.hinted ? (sk.streak = 0, false) : levelUp(sk, 3); logIt(`Miski: ${K * per} rybek dla ${K} kotów${st.hinted ? ' (z podpowiedzią)' : ''}`);
-        draw(); happy(); say(`Tak! ${K * per} ${plural(K * per, 'rybka', 'rybki', 'rybek')} dla ${K} ${plural(K, 'kota', 'kotów', 'kotów')} to po ${per}. ${up ? 'Nowy poziom: więcej kotów i rybek!' : ''}`);
+        const up = success(sk, st.hinted, 3); logIt(`Miski: ${K * per} rybek dla ${K} kotów${st.hinted ? ' (z podpowiedzią)' : ''}`);
+        st.won = true; draw(); happy(); say(`Tak! ${K * per} ${plural(K * per, 'rybka', 'rybki', 'rybek')} dla ${K} ${plural(K, 'kota', 'kotów', 'kotów')} to po ${per}. ${up ? 'Nowy poziom: więcej kotów i rybek!' : ''}${why()}`);
         won('bowls', V.bowls, 3000); return;
       }
-      st.ans = ''; st.hinted = true; draw(); say('Policz rybki w jednej misce.');
+      st.ans = ''; st.hinted = true; missed(sk); draw(); say('Policz rybki w jednej misce.');
     };
     const full = () => {
       if (st.b.every(x => x === st.b[0])) { st.ask = true; draw(); say('Po równo! Każdy kot ma tyle samo. Ile rybek ma każdy kot?'); }
       else say('Czy każdy kot ma tyle samo? Przełóż rybki strzałką.');
     };
     say(`Mamy ${K * per} ${plural(K * per, 'rybkę', 'rybki', 'rybek')} i ${K} ${plural(K, 'kota', 'koty', 'kotów')}. Podziel rybki po równo. Dotknij miski, żeby dać rybkę.`); draw();
-    st.onNum = n => { if (st.ask) { st.ans = String(n); check(); } };
+    st.onNum = n => { if (st.ask && !st.won) { st.ans = String(n); check(); } };
     M.onclick = e => {
-      const b = e.target.closest('button'); if (!b) return;
+      const b = e.target.closest('button'); if (!b || st.won) return;
       if (st.ask) {
         if (padKey(b, st)) draw();
         else if (b.id === 'ok' && st.ans) check();
@@ -579,8 +615,8 @@ const V = {
       else if (b?.id === 'check') {
         st.bad = [];
         for (let r = 0; r < R; r++) for (let k = 0; k < 3; k++) if (st.right[r][k] !== st.left[r][2 - k]) st.bad.push(r * 6 + 3 + k);
-        if (!st.bad.length) { sk.done++; const up = levelUp(sk, 2); logIt('Lustro: symetria'); draw(); happy(); say(`Jak w lustrze! ${up ? 'Nowy poziom: więcej kolorów!' : ''}`); won('mirror', V.mirror, 2600); }
-        else { draw(); say(`Prawie! Sprawdź ${st.bad.length === 1 ? 'zaznaczoną kratkę' : 'zaznaczone kratki'}. Kratka przy lustrze odbija kratkę przy lustrze.`); }
+        if (!st.bad.length) { const up = success(sk, false, 2); logIt('Lustro: symetria'); draw(); happy(); say(`Jak w lustrze! ${up ? 'Nowy poziom: więcej kolorów!' : ''}${why()}`); won('mirror', V.mirror, 2600); }
+        else { missed(sk); draw(); say(`Prawie! Sprawdź ${st.bad.length === 1 ? 'zaznaczoną kratkę' : 'zaznaczone kratki'}. Kratka przy lustrze odbija kratkę przy lustrze.`); }
       }
     };
   },
@@ -615,9 +651,9 @@ const V = {
       const t = opts[+b.dataset.o], want = seq[shown + st.filled.length];
       if (t === want) {
         st.filled.push(t); draw();
-        if (st.filled.length === 2) { sk.done++; const up = st.hinted ? (sk.streak = 0, false) : levelUp(sk, 3); logIt(`Koraliki: wzór ${unit}`); happy(); say(`Piękny wzór! ${up ? 'Nowy poziom: trudniejsze wzory!' : ''}`); won('beads', V.beads, 2400); }
+        if (st.filled.length === 2) { const up = success(sk, st.hinted, 3); logIt(`Koraliki: wzór ${unit}`); happy(); say(`Piękny wzór! ${up ? 'Nowy poziom: trudniejsze wzory!' : ''}${why()}`); won('beads', V.beads, 2400); }
         else say(`Tak, ${name(t)}. A potem?`);
-      } else { st.hinted = true; say(`Hmm, ${name(t)}? Posłuchaj: ` + seq.slice(0, shown).map(name).join(', ') + '...'); }
+      } else { st.hinted = true; missed(sk); say(`Hmm, ${name(t)}? Posłuchaj: ` + seq.slice(0, shown).map(name).join(', ') + '...'); }
     };
   },
 
@@ -629,24 +665,59 @@ const V = {
       M.innerHTML = sayBox('') + (st.asked
         ? `<div class="stage" style="align-items:center;min-height:120px"><div class="big" style="font-size:56px;text-align:center">Tato, ile tu jest?</div></div>
            <div class="stage">${blocks(st.t, st.s)}</div>
-           <div class="row"><button id="reveal">Sprawdź tatę 🔍</button><button id="next">Nowe zadanie</button></div><div class="row"><span class="big" id="sol" hidden>${st.t * 10 + st.s}</span></div>`
-        : `<div class="stage">${blocks(st.t, st.s, true)}</div>
-           <div class="row"><button id="addT" aria-label="dodaj wieżę"><span class="mini">+ ${tower()}</span></button><button id="addS" aria-label="dodaj klocek">+ ${brick('var(--one)')}</button><button class="go" id="ok">Pytam tatę ✓</button></div>`);
+           <div class="row"><button id="reveal">Sprawdź tatę 🔍</button><button id="next">Nowe zadanie</button></div><div class="row"><span class="big" id="sol" hidden>${eqTens(st.t * 10 + st.s)}</span></div>`
+        : `<div class="stage">${blocks(st.t, st.s)}</div>
+           <div class="row">${addBtns()}<button class="go" id="ok">Pytam tatę ✓</button></div>`);
       keepSay();
     };
     say('Zbuduj coś dla taty. Potem tata zgaduje, ile to klocków.'); draw();
     st.onNum = n => { if (st.asked) say(n === st.t * 10 + st.s ? `Tak, ${n}! Tata ma rację.` : `${n}? Sprawdź jeszcze raz, tato!`); };
     M.onclick = e => {
-      const b = e.target.closest('button,[data-t],[data-s]'); if (!b) return;
+      const b = e.target.closest('button'); if (!b) return;
       if (b.id === 'addT') { if (st.t < 9) st.t++; }
       else if (b.id === 'addS') { if (st.s < 19) st.s++; }
-      else if (b.dataset.t && !st.asked) st.t--;
-      else if (b.dataset.s && !st.asked) st.s--;
+      else if (b.id === 'subT') { if (st.t) st.t--; }
+      else if (b.id === 'subS') { if (st.s) st.s--; }
       else if (b.id === 'ok') { if (!st.t && !st.s) return; st.asked = true; S.skills.dad.done++; logIt(`Zadanie dla taty: ${st.t * 10 + st.s}`); say('Zapytaj tatę: ile tu jest? Czy tata ma rację?'); }
       else if (b.id === 'reveal') { document.getElementById('sol').hidden = false; say(`Tu jest ${st.t * 10 + st.s}. Tata dobrze policzył?`); return; }
       else if (b.id === 'next') { V.dad(); return; }
       else return;
       draw();
+    };
+  },
+
+  /* 9. Przez dziesiątkę: 8 + 5 = 8 + 2 + 3 na ramce dziesiątkowej (strategia, nie pamięć) */
+  jump() {
+    T.textContent = 'Przez dziesiątkę';
+    const sk = S.skills.jump, lv = Math.min(sk.lvl, 2);
+    const a = rnd([8, 6, 5][lv], 9), b = rnd(11 - a, [5, 9, 9][lv]), fill = 10 - a;
+    st = {moved: 0, ans: '', hinted: false};
+    const full = () => a + st.moved === 10;
+    const draw = () => {
+      const cells = Array.from({length: 10}, (_, i) => `<i class="${i < a ? 'a' : i < a + st.moved ? 'b' : ''}"></i>`).join('');
+      const rest = b - st.moved;
+      M.innerHTML = sayBox('') + advLine('jump') + `<div class="eq">${st.won ? `${a} + ${b} = ${a} + ${fill} + ${b - fill} = ${a + b}` : `${a} + ${b} = ?`}</div>
+        <div class="stage" style="align-items:center;gap:28px;min-height:180px"><div class="frame">${cells}</div><div class="extra">${Array.from({length: rest}, (_, i) => `<i data-x="${i}" role="button" aria-label="czerwony klocek"></i>`).join('')}</div></div>`
+        + (st.won ? '' : full() ? padHtml(st.ans) : `<div class="row"><button id="hint" aria-label="podpowiedź">💡</button></div>`);
+      keepSay();
+    };
+    const check = () => {
+      if (+st.ans === a + b) {
+        const up = success(sk, st.hinted, 2); logIt(`Przez 10: ${a} + ${b}${st.hinted ? ' (z podpowiedzią)' : ''}`);
+        st.won = true; draw(); happy(); say(`Tak! ${a} i ${fill} to 10, i jeszcze ${b - fill}. Razem ${a + b}! ${up ? 'Nowy poziom!' : ''}${why()}`);
+        won('jump', V.jump, 3200); return;
+      }
+      st.ans = ''; st.hinted = true; missed(sk); draw(); say(`Pełna dziesiątka to 10. I jeszcze ${b - fill}. Ile razem?`);
+    };
+    say(`${a} dodać ${b}. Najpierw zapełnij ramkę do 10. Dotykaj czerwonych klocków.`); draw();
+    st.onNum = n => { if (full() && !st.won) { st.ans = String(n); check(); } };
+    M.onclick = e => {
+      if (st.won) return;
+      const x = e.target.closest('[data-x]'), btn = e.target.closest('button');
+      if (x && !full()) { st.moved++; draw(); if (full()) say(`Pełna dziesiątka! Przeniosłaś ${fill}. Zostało ${b - fill}. Ile razem?`); }
+      else if (x) say('Ramka jest pełna. Ile razem?');
+      else if (btn?.id === 'hint') { st.hinted = true; sk.hints++; say(full() ? `10 i jeszcze ${b - fill}.` : `Do pełnej ramki brakuje ${fill}. ${a} i ${fill} to 10.`); }
+      else if (btn && full()) { if (padKey(btn, st)) draw(); else if (btn.id === 'ok' && st.ans) check(); }
     };
   },
 
@@ -657,10 +728,10 @@ const V = {
     const splitDone = [5, 6, 7, 8, 9, 10].filter(n => (sk.split.towers[n] || []).length >= n - 1).length;
     const L = ['do 20', 'do 40', 'do 60', 'do 100'];
     const rows = [
-      [`Buduję liczby ${L[sk.build.lvl]}`, sk.build.lvl + 1, 4], [`Liczę dziesiątkami ${L[sk.count.lvl]}`, sk.count.lvl + 1, 4],
+      [`Buduję liczby ${L[sk.build.lvl]}`, sk.build.lvl + 1, 4], [`Liczę dziesiątkami ${L[sk.count.lvl]}`, sk.count.lvl + 1, 4], ['Dodaję przez dziesiątkę', sk.jump.lvl + 1, 3],
       ['Rozkładam liczby 5–10', splitDone, 6], ['Dzielę po równo', sk.bowls.lvl + 1, 4], ['Rysuję jak w lustrze', sk.mirror.lvl + 1, 3],
       ['Widzę wzory', sk.beads.lvl + 1, 4], ['Kocia ścieżka do 50', Math.min(sk.path.done, 5), 5], ['Dom dla kotka', Math.min(S.adv.ch, 7), 7], ['Zadania dla taty', Math.min(sk.dad.done, 6), 6]];
-    M.innerHTML = sayBox('', 'happy') + `<div class="skills">${rows.map(([l, k, m]) => `<div class="skill"><b>${l}</b>${meter(k, m)}</div>`).join('')}</div>`;
+    M.innerHTML = sayBox('', 'happy') + (S.stars ? `<div class="skill"><b>Zbudowane domy</b><span class="stars">${'⭐'.repeat(Math.min(S.stars, 12))}${S.stars > 12 ? ' ' + S.stars : ''}</span></div>` : '') + `<div class="skills">${rows.map(([l, k, m]) => `<div class="skill"><b>${l}</b>${meter(k, m)}</div>`).join('')}</div>`;
     say('Zobacz, co już umiesz! Każdy zielony klocek to nowa umiejętność.');
   },
 
@@ -669,9 +740,11 @@ const V = {
     M.innerHTML = sayBox('', 'sleep') + `<div class="stage" style="align-items:center;flex-direction:column;justify-content:center">
       <div class="big" style="font-size:44px;text-align:center">Dziś było super! 🌙</div>
       <p style="font-size:24px;text-align:center;max-width:560px">Misja na dziś poza ekranem: ${mission()}</p></div>
-      <div class="row"><button class="small" id="more">Rodzic: jeszcze 5 minut</button></div>`;
+      <div class="row"><button class="small" id="more" aria-label="Dla rodzica">🔒</button></div>`;
     say('Kotek jest zmęczony i idzie spać. Wracamy jutro! ' + mission());
-    M.onclick = e => { if (e.target.id === 'more') { extra += 5; go('home'); } };
+    const more = document.getElementById('more');
+    hold(more, 2500, () => { extra += 5; go('home'); });
+    more.onclick = () => say('Kotek śpi. Wracamy jutro!');
   },
 
   parent() {
@@ -684,23 +757,29 @@ const V = {
       <h2>Pytanie do rozmowy</h2><p>${question()}</p>
       <h2>Misja w świecie</h2><p>${mission()}</p>
       <h2>Gdzie były podpowiedzi</h2><p>Budowanie: ${sk.build.hints}, liczenie: ${sk.count.hints}, miski: ${sk.bowls.hints}, wzory: ${sk.beads.hints}, pomyłki na ścieżce: ${sk.path.miss}.</p>
-      <p>Poziomy: budowanie ${sk.build.lvl + 1}/4, liczenie ${sk.count.lvl + 1}/4, miski ${sk.bowls.lvl + 1}/4, lustro ${sk.mirror.lvl + 1}/3, wzory ${sk.beads.lvl + 1}/4. Przygoda: ${Math.min(S.adv.ch, 7)}/7 rozdziałów.</p>
+      <h2>Poziomy</h2><p style="margin:0">Same rosną po 3 dobrych z rzędu i spadają po 2 pomyłkach. Możesz je zmienić ręcznie.</p>
+      ${LVLS.map(([k, l, m]) => `<div class="lvl"><span>${l}: ${sk[k].lvl + 1}/${m}</span><button class="small" data-lv="${k}" data-d="-1" aria-label="niżej">−</button><button class="small" data-lv="${k}" data-d="1" aria-label="wyżej">+</button></div>`).join('')}
+      <p>Przygoda: ${Math.min(S.adv.ch, 7)}/7 rozdziałów, zbudowane domy: ${S.stars || 0}.</p>
       <h2>Ostatnie dni</h2><ul>${recent}</ul>
       <h2>Ustawienia</h2>
       <div class="row" style="justify-content:flex-start">Limit dzienny:
         ${[10, 15, 20, 30].map(m => `<button class="small" data-lim="${m}" style="${S.limit === m ? 'background:var(--green);color:#fff' : ''}">${m} min</button>`).join('')}
         <button class="small" id="voice">Głos kotka: ${S.voice ? 'wł.' : 'wył.'}</button></div>
-      <p style="font-size:15px;color:var(--soft)">Mikrofon: ${mic.hidden ? 'niedostępny w tej przeglądarce' : 'dostępny (przycisk 🎤)'}. Dane zostają tylko na tym urządzeniu. Bez reklam, bez kont.</p></div>`;
+      <p style="font-size:16px">Mikrofon: ${mic.hidden ? (micErr ? 'nie działa. Na iPadzie włącz Siri (Ustawienia → Siri) i Dyktowanie (Ustawienia → Ogólne → Klawiatura). Gdy gra jest otwierana z ikony na ekranie głównym, iPad czasem blokuje mikrofon – wtedy otwórz ją w Safari.' : 'niedostępny w tej przeglądarce') : 'dostępny (przycisk 🎤)'}. Dane zostają tylko na tym urządzeniu. Bez reklam, bez kont.</p>
+      <div class="row" style="justify-content:flex-start"><button class="small" id="wipe">${st.wipe ? 'Na pewno? Dotknij jeszcze raz' : 'Wyzeruj postęp'}</button></div></div>`;
     M.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.lim) S.limit = +b.dataset.lim;
       else if (b.id === 'voice') S.voice = !S.voice;
+      else if (b.dataset.lv) { const k = sk[b.dataset.lv], m = LVLS.find(x => x[0] === b.dataset.lv)[2]; k.lvl = Math.max(0, Math.min(m - 1, k.lvl + +b.dataset.d)); k.streak = 0; k.fails = 0; }
+      else if (b.id === 'wipe') { if (!st.wipe) { st.wipe = true; V.parent(); return; } const keep = {limit: S.limit, voice: S.voice, days: S.days}; S = Object.assign(blank(), keep); st = {}; }
       else return;
-      save(); V.parent();
+      save(); st.wipe = false; V.parent();
     };
   }
 };
 
+const LVLS = [['build', 'Budowanie liczb', 4], ['count', 'Liczenie dziesiątkami', 4], ['jump', 'Przez dziesiątkę', 3], ['bowls', 'Miski', 4], ['mirror', 'Lustro', 3], ['beads', 'Wzory', 4]];
 const MISSIONS = ['Zbuduj z Lego wieżę z 10 klocków i drugą z 7. Ile razem?', 'Policz łapki wszystkich kotów i ludzi w domu.', 'Podziel 12 chrupek dla 3 pluszowych kotów po równo.',
   'Znajdź w domu 5 rzeczy w kształcie koła i 5 prostokątów.', 'Zrób z klocków wzór: czerwony, niebieski, czerwony, niebieski… co dalej?', 'Narysuj kota, który jest symetryczny: lewa strona taka jak prawa.',
   'Policz schody w domu albo na klatce. Ile to dziesiątek?', 'Zagrajcie w prawdziwą planszówkę z kostką i liczcie pola na głos.', 'Zrób z koralików albo makaronu bransoletkę we wzór.'];
@@ -720,6 +799,9 @@ M.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (
   try { dict = await window.claude?.use?.('dictation'); } catch {}
   if (dict) { mic.hidden = false; dict.onFinal(({text}) => heard(text)); dict.onState(({state}) => mic.classList.toggle('on', state === 'listening')); }
 })();
+
+/* tryb offline: zapamiętaj grę i grafiki (tylko jako strona, nie w artefakcie) */
+try { if ('serviceWorker' in navigator && /^https:|localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
 
 const start = d => { if (d?.S) S = load(d.S); go('home'); };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
