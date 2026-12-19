@@ -127,6 +127,8 @@ body[data-bg]:not([data-bg=""]) .stage{background:color-mix(in srgb,var(--panel)
 .extra{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:360px}.extra i{background:var(--one);cursor:pointer;animation:pop .25s}
 .stars{font-size:34px;letter-spacing:4px}
 .lvl{display:flex;align-items:center;gap:8px;margin:4px 0}.lvl span{flex:1}
+.holding{animation:holdfill var(--ms,2s) linear forwards}
+@keyframes holdfill{to{box-shadow:inset 0 -70px 0 var(--pick)}}
 @media(max-height:860px){:root{--dot:52px}}
 @media(max-height:780px){.say .kot{width:60px;height:60px}.say p{font-size:21px}.say{padding:6px 14px}main{gap:10px;padding-top:8px}
   .stage{min-height:200px}.pad button,.row button{min-height:56px}.answer{min-height:64px;font-size:52px}.big{font-size:60px}header h1{font-size:28px}button{min-height:56px}
@@ -167,7 +169,18 @@ const WHY = ['Jak to policzyłaś?', 'Da się to zrobić inaczej?', 'Skąd wiesz
 let whyDelay = 0;
 const why = () => { S.why = (S.why || 0) + 1; if (S.why % 3) return ''; whyDelay = 3000; return ' ' + WHY[(S.why / 3) % WHY.length]; };
 /* przycisk dla rodzica: przytrzymaj */
-const hold = (el, ms, fn) => { let tm; el.onpointerdown = () => { tm = setTimeout(fn, ms); }; el.onpointerup = el.onpointerleave = el.onpointercancel = () => clearTimeout(tm); };
+/* iPad: zdarzenia dotyku (pointer bywa anulowany przez przewijanie i długie przytrzymanie systemu) */
+const hold = (el, ms, fn, tap) => {
+  let tm = null;
+  const stop = () => { clearTimeout(tm); tm = null; el.classList.remove('holding'); };
+  const start = e => { if (e.cancelable) e.preventDefault(); stop(); el.style.setProperty('--ms', ms + 'ms'); el.classList.add('holding');
+    tm = setTimeout(() => { stop(); fn(); }, ms); };
+  const end = e => { if (!tm) return; stop(); if (e.type !== 'touchcancel' && tap) tap(); };
+  el.style.touchAction = 'none';
+  el.addEventListener('touchstart', start, {passive: false}); el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+  el.addEventListener('mousedown', start); el.addEventListener('mouseup', end); el.addEventListener('mouseleave', () => tm && stop());
+  el.addEventListener('contextmenu', e => e.preventDefault());
+};
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pickN = sk => { const [a, b] = RANGES[sk.lvl]; return rnd(a, b); };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -353,8 +366,7 @@ const V = {
     say('Cześć! Dokąd idziemy? Dotknij miejsca na mapie.' + (mic.hidden ? '' : ' Możesz też do mnie mówić.'));
     /* rodzic: przytrzymaj kłódkę 2 sekundy */
     const lock = document.getElementById('lock');
-    hold(lock, 2500, () => go('parent'));
-    lock.onclick = () => say('To miejsce tylko dla rodzica.');
+    hold(lock, 2000, () => go('parent'), () => say('To miejsce tylko dla rodzica.'));
   },
 
   place(name) {
@@ -743,8 +755,7 @@ const V = {
       <div class="row"><button class="small" id="more" aria-label="Dla rodzica">🔒</button></div>`;
     say('Kotek jest zmęczony i idzie spać. Wracamy jutro! ' + mission());
     const more = document.getElementById('more');
-    hold(more, 2500, () => { extra += 5; go('home'); });
-    more.onclick = () => say('Kotek śpi. Wracamy jutro!');
+    hold(more, 2000, () => { extra += 5; go('home'); }, () => say('Kotek śpi. Wracamy jutro!'));
   },
 
   parent() {
