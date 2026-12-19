@@ -33,7 +33,9 @@ main{flex:1;display:flex;flex-direction:column;gap:14px;padding-top:12px;overflo
 main>*{flex-shrink:0}
 .say{display:flex;align-items:center;gap:14px;background:var(--panel);border-radius:26px;padding:10px 16px}
 .say p{margin:0;flex:1;font-size:24px;font-weight:700}
-.say svg{width:84px;height:84px;flex:none}
+.say .kot{width:84px;height:84px;object-fit:contain;flex:none}
+.kot{object-fit:contain}.big2{width:100px;height:100px}
+.score{font-size:22px;font-weight:800}.score .kot{width:48px;height:48px}
 #heard{font-size:16px;color:var(--soft);text-align:center}
 .big{font-size:72px;font-weight:800;line-height:1}
 .mini .brick{width:22px;height:9px;border-radius:3px;box-shadow:inset 0 -2px 0 #0002}
@@ -86,8 +88,8 @@ button .mini{display:inline-flex;align-items:flex-end;gap:6px}
 .bowls{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:flex-end}
 .bowl{display:flex;flex-direction:column;align-items:center;gap:6px}
 .bowl button{min-width:130px;min-height:110px;border-radius:0 0 60px 60px;background:#e8d5b5;display:flex;flex-wrap:wrap-reverse;align-content:flex-start;justify-content:center;gap:4px;padding:10px}
-.bowl svg.c{width:70px;height:70px}
-.fish{width:34px;height:20px}
+.bowl .c{width:90px;height:110px}
+.fish{width:38px;height:31px;object-fit:contain}
 .pile{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px;margin:0 auto;min-height:26px}
 .mirror{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:min(100%,460px);margin:0 auto;position:relative}
 .mirror:after{content:"";position:absolute;left:50%;top:-8px;bottom:-8px;width:4px;margin-left:-2px;background:var(--pick);border-radius:2px}
@@ -99,16 +101,23 @@ button .mini{display:inline-flex;align-items:flex-end;gap:6px}
 .string{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:16px;background:linear-gradient(transparent 48%,#8a6a3b 48%,#8a6a3b 52%,transparent 52%)}
 .bead{width:64px;height:64px}
 .blank{width:64px;height:64px;border:4px dashed var(--soft);border-radius:14px}
-.house{width:min(100%,420px);height:auto;margin:0 auto;display:block}
+.house{width:min(100%,380px);height:auto;margin:0 auto;display:block}
 .chap{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .chap span{width:36px;height:36px;border-radius:50%;background:#0001;display:flex;align-items:center;justify-content:center;font-weight:800}
 .chap span.d{background:var(--green);color:#fff}.chap span.c{background:var(--pick);color:#fff}
 .menu.place button{min-height:320px;font-size:28px}
 .mapwrap{flex:1 0 auto;display:flex;justify-content:center}
-.map{width:100%;max-width:1000px;height:auto;max-height:calc(100vh - 300px);border-radius:36px}
-.spot{cursor:pointer}.spot:active{opacity:.8}
-.pulse{animation:glow 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes glow{50%{transform:scale(1.04)}}
+.map{position:relative;width:min(100%,calc((100vh - 270px) * 4 / 3));aspect-ratio:4/3;border-radius:32px;overflow:hidden;box-shadow:0 6px 0 var(--line)}
+.map>img{width:100%;height:100%;display:block}
+.map .spot{position:absolute;background:transparent;box-shadow:none;border-radius:24px;padding:0;min-height:0;min-width:0}
+.map .spot:active{background:#fff4}
+.map .dom{display:flex;align-items:center;justify-content:center}.map .dom .house{width:78%;height:auto;max-height:100%}
+.lab{position:absolute;transform:translate(-50%,-50%);background:#fff8e1;border:3px solid #2b1d0e;border-radius:20px;padding:0 14px;font-weight:800;font-size:clamp(14px,2.2vw,22px);white-space:nowrap;pointer-events:none;color:#2b1d0e}
+.pulse{animation:glow 1.8s ease-in-out infinite}
+@keyframes glow{50%{transform:translate(-50%,-50%) scale(1.08)}}
+body[data-bg]:not([data-bg=""]){background:var(--bg) var(--img) center/cover no-repeat}
+body[data-bg=budowa]{--img:url(img/tlo-budowa.webp)}body[data-bg=park]{--img:url(img/tlo-park.webp)}body[data-bg=kuchnia]{--img:url(img/tlo-kuchnia.webp)}body[data-bg=pracownia]{--img:url(img/tlo-pracownia.webp)}
+body[data-bg]:not([data-bg=""]) .stage{background:color-mix(in srgb,var(--panel) 72%,transparent)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -214,26 +223,20 @@ mic.onclick = () => {
 };
 
 /* ================= rysunki ================= */
-const catSvg = (mood = 'ok', fur = '#f4a03a', stripe = '#c96f12', cls = '') => `<svg viewBox="0 0 100 100" aria-hidden="true" class="${mood === 'happy' ? 'cheer ' : ''}${cls}">
-<path d="M18 40 L22 8 L42 26 Z M82 40 L78 8 L58 26 Z" fill="${fur}" stroke="#2b1d0e" stroke-width="3" stroke-linejoin="round"/>
-<ellipse cx="50" cy="56" rx="36" ry="32" fill="${fur}" stroke="#2b1d0e" stroke-width="3"/>
-<path d="M30 28 q6 8 0 14 M50 26 v12 M70 28 q-6 8 0 14" stroke="${stripe}" stroke-width="4" fill="none" stroke-linecap="round"/>
-${mood === 'happy' ? '<path d="M30 54 q6-8 12 0 M58 54 q6-8 12 0" stroke="#2b1d0e" stroke-width="4" fill="none" stroke-linecap="round"/>'
-  : mood === 'sleep' ? '<path d="M30 56 h12 M58 56 h12" stroke="#2b1d0e" stroke-width="4" stroke-linecap="round"/>'
-  : '<circle cx="36" cy="54" r="5" fill="#2b1d0e"/><circle cx="64" cy="54" r="5" fill="#2b1d0e"/>'}
-<path d="M45 64 h10 l-5 5 z" fill="#e6567a"/><path d="M50 69 q-5 7 -11 4 M50 69 q5 7 11 4" stroke="#2b1d0e" stroke-width="3" fill="none" stroke-linecap="round"/>
-<path d="M14 62 h18 M14 70 h18 M68 62 h18 M68 70 h18" stroke="#2b1d0e" stroke-width="2" stroke-linecap="round"/></svg>`;
-const HELMET = '<path d="M36 10 h6 v5 h-6z M58 10 h6 v5 h-6z" fill="#1e6fd9" stroke="#2b1d0e" stroke-width="2"/><rect x="31" y="14" width="38" height="16" rx="4" fill="#1e6fd9" stroke="#2b1d0e" stroke-width="3"/>';
-const cat = mood => catSvg(mood).replace('</svg>', HELMET + '</svg>');
-const greyCat = (cls = '') => catSvg('ok', '#9aa3ad', '#6b737c', cls);
-const whiteCat = (cls = '') => catSvg('ok', '#fff', '#ccc', cls);
-const fishSvg = (c = '#1e6fd9') => `<svg class="fish" viewBox="0 0 34 20" aria-hidden="true"><ellipse cx="14" cy="10" rx="13" ry="8" fill="${c}"/><path d="M25 10 L34 2 V18 Z" fill="${c}"/><circle cx="8" cy="8" r="2" fill="#fff"/></svg>`;
+
+const IMG = n => `img/${n}.webp`;
+const KOT = {ok: 'kotek-macha', happy: 'kotek-radosny', sleep: 'kotek-spi', think: 'kotek-mysli', brick: 'kotek-klocek'};
+const cat = (mood = 'ok', cls = '') => `<img class="kot ${mood === 'happy' ? 'cheer ' : ''}${cls}" src="${IMG(KOT[mood] || KOT.ok)}" alt="">`;
+const guest = (i, cls = '') => `<img class="kot ${cls}" src="${IMG(['kot-szary', 'kot-bialy', 'kot-laciaty', 'kot-czarny'][i])}" alt="">`;
+const greyCat = (cls = '') => guest(0, cls);
+const whiteCat = (cls = '') => guest(1, cls);
+const fishSvg = () => `<img class="fish" src="${IMG('rybka')}" alt="">`;
 const sayBox = (t, mood) => `<div class="say">${cat(mood)}<p id="sayText">${t}</p></div>`;
 const brick = (c = 'var(--ten)') => `<div class="brick" style="--c:${c}"></div>`;
 const tower = (i = 0, tap) => `<div class="tower" ${tap ? `data-t="${i}" role="button"` : ''} aria-label="wieża 10">${brick().repeat(10)}</div>`;
 const singles = (n, tap) => `<div class="loose">${Array.from({length: n}, (_, i) => `<div ${tap ? `class="single" data-s="${i}" role="button"` : ''}>${brick('var(--one)')}</div>`).join('')}</div>`;
 const blocks = (t, s, tap) => Array.from({length: t}, (_, i) => tower(i, tap)).join('') + (s ? singles(s, tap) : '');
-const happy = () => { const s = M.querySelector('.say svg'); if (s) s.outerHTML = cat('happy'); };
+const happy = () => { const s = M.querySelector('.say .kot'); if (s) s.outerHTML = cat('happy'); };
 const keepSay = () => { const el = document.getElementById('sayText'); if (el) el.textContent = lastSay; };
 
 /* klawiatura liczbowa (wspólna) */
@@ -251,19 +254,8 @@ const CHAPTERS = [
   {game: 'bowls', goal: 2, part: 'Drzwi', text: 'Przyszli goście i są głodni. Podziel rybki po równo, a oni zrobią drzwi.'},
   {game: 'path', goal: 1, part: 'Ścieżka', text: 'Ostatnia rzecz: ścieżka do domu. Zagraj w wyścig po planszy!'},
 ];
-const houseSvg = c => {
-  const P = [
-    '<rect x="40" y="250" width="320" height="22" rx="6" fill="#8a6a3b"/>',
-    '<rect x="70" y="140" width="260" height="112" fill="#e63946"/><path d="M70 168h260M70 196h260M70 224h260" stroke="#0002" stroke-width="3"/>',
-    '<path d="M50 145 L200 50 L350 145 Z" fill="#1e6fd9"/><path d="M200 50 L350 145 H200 Z" fill="#ff8c1a"/>',
-    '<rect x="95" y="165" width="56" height="46" fill="#bde0fe" stroke="#fff" stroke-width="5"/><rect x="249" y="165" width="56" height="46" fill="#bde0fe" stroke="#fff" stroke-width="5"/>',
-    '<path d="M14 240h86M300 240h88" stroke="#8a6a3b" stroke-width="2"/><g fill="#ffd23f" stroke="#2b1d0e" stroke-width="2">' + Array.from({length: 7}, (_, i) => `<circle cx="${20 + i * 12}" cy="240" r="5"/><circle cx="${308 + i * 12}" cy="240" r="5"/>`).join('') + '</g>',
-    '<rect x="178" y="190" width="44" height="62" rx="20" fill="#8a6a3b"/>',
-    '<path d="M180 272 L150 300 H250 L220 272 Z" fill="#c9b28c"/>',
-  ];
-  return `<svg class="house" viewBox="0 0 400 300" aria-label="Dom kotka"><path d="M40 272 H360 M70 252 V145 L200 50 L330 145 V252" fill="none" stroke="#2b1d0e33" stroke-width="4" stroke-dasharray="10 8"/>${P.slice(0, c).join('')}
-    ${c >= CHAPTERS.length ? `<g transform="translate(176 196) scale(.48)">${catSvg('happy').replace(/<svg[^>]*>|<\/svg>/g, '')}</g>` : ''}</svg>`;
-};
+const houseSvg = c => c > 0 ? `<img class="house" src="${IMG('dom-' + Math.min(c, 7))}" alt="Dom kotka">`
+  : `<svg class="house" viewBox="0 0 400 300" aria-label="Plac pod dom"><path d="M40 272 H360 M70 252 V145 L200 50 L330 145 V252" fill="none" stroke="#2b1d0e55" stroke-width="5" stroke-dasharray="12 9"/></svg>`;
 /* każda gra po sukcesie woła won(rodzaj, następnaRunda) */
 function won(kind, nextRound, delay = 2300) {
   setTimeout(() => {
@@ -292,43 +284,19 @@ const O = '#2b1d0e';
 const label = (x, y, t, w) => `<g><rect x="${x - w / 2}" y="${y}" width="${w}" height="40" rx="20" fill="#fff8e1" stroke="${O}" stroke-width="3"/><text x="${x}" y="${y + 28}" text-anchor="middle" font-size="24" font-weight="800" fill="${O}" font-family="Baloo 2, system-ui">${t}</text></g>`;
 const tree = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-6" y="10" width="12" height="26" rx="4" fill="#8a6a3b" stroke="${O}" stroke-width="3"/><circle r="28" fill="#2a9d4b" stroke="${O}" stroke-width="3"/><circle cx="-9" cy="-8" r="8" fill="#5cc46f"/></g>`;
 const stack = (x, y, n, c) => Array.from({length: n}, (_, i) => `<rect x="${x}" y="${y - i * 16}" width="34" height="16" rx="3" fill="${c}" stroke="${O}" stroke-width="2.5"/><rect x="${x + 5}" y="${y - i * 16 - 5}" width="8" height="5" fill="${c}" stroke="${O}" stroke-width="2"/><rect x="${x + 21}" y="${y - i * 16 - 5}" width="8" height="5" fill="${c}" stroke="${O}" stroke-width="2"/>`).join('');
+const SPOTS = [
+  ['place', 'budowa', 'Plac budowy', 2, 2, 42, 33, 22, 33],
+  ['path', '', 'Kocia ścieżka', 57, 8, 40, 26, 76, 30],
+  ['place', 'pracownia', 'Pracownia', 1, 40, 27, 36, 15, 72],
+  ['bowls', '', 'Kuchnia', 71, 33, 29, 40, 85, 72],
+  ['skills', '', 'Co umiem', 34, 66, 31, 34, 49, 95],
+];
 function mapSvg() {
-  const pathSq = [[600, 120], [645, 105], [690, 95], [735, 100], [780, 115], [820, 140], [845, 175], [835, 212], [800, 232], [760, 240]]
-    .map(([x, y], i) => `<rect x="${x}" y="${y}" width="38" height="32" rx="8" fill="hsl(${[40, 200, 120, 330, 20][Math.floor(i / 2)]} 80% 80%)" stroke="${O}" stroke-width="2.5"/><text x="${x + 19}" y="${y + 23}" text-anchor="middle" font-size="17" font-weight="800" fill="${O}" font-family="Baloo 2, system-ui">${i + 1}</text>`).join('');
-  return `<svg class="map" viewBox="0 0 1000 720" role="img" aria-label="Mapa kociego miasteczka">
-  <rect width="1000" height="720" rx="36" fill="#a8d672"/>
-  <g fill="#bfe38c">${[[120, 90, 70], [880, 640, 90], [520, 680, 60], [930, 330, 50], [60, 420, 60]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>
-  <path d="M500 380 C420 300 300 260 230 230 M500 380 C590 300 700 270 760 250 M500 380 C420 470 320 520 230 540 M500 380 C590 470 690 520 770 540" stroke="#f3e3bd" stroke-width="46" fill="none" stroke-linecap="round"/>
-  ${tree(60, 60, .8)}${tree(470, 90)}${tree(950, 70, .9)}${tree(40, 650, .9)}${tree(960, 450, .8)}${tree(440, 640, .8)}${tree(560, 600, .7)}${tree(340, 380, .7)}${tree(660, 380, .7)}
-  <g data-go="place" data-arg="budowa" class="spot" role="button" aria-label="Plac budowy">
-    <rect x="80" y="110" width="300" height="200" rx="26" fill="#f6d38b" stroke="${O}" stroke-width="3"/>
-    <path d="M130 290 V90 H330 M130 110 L170 90 M300 90 v60" stroke="#ffb703" stroke-width="12" fill="none" stroke-linejoin="round"/><path d="M130 290 V90 H330" stroke="${O}" stroke-width="3" fill="none"/>
-    <path d="M300 150 v20" stroke="${O}" stroke-width="3"/>${stack(283, 170, 1, '#e63946')}
-    ${stack(170, 280, 5, '#1e6fd9')}${stack(215, 280, 3, '#e63946')}${stack(260, 280, 2, '#2a9d4b')}
-    ${label(230, 318, 'Plac budowy', 190)}</g>
-  <g data-go="path" class="spot" role="button" aria-label="Kocia ścieżka">
-    <rect x="570" y="70" width="330" height="220" rx="26" fill="#cbe9a0" stroke="${O}" stroke-width="3"/>${pathSq}
-    <g transform="translate(600 180) scale(.7)">${catSvg('happy').replace(/<svg[^>]*>|<\/svg>/g, '')}</g>
-    ${label(735, 300, 'Kocia ścieżka', 200)}</g>
-  <g data-go="bowls" class="spot" role="button" aria-label="Kuchnia">
-    <rect x="90" y="430" width="280" height="200" rx="26" fill="#f2c9a4" stroke="${O}" stroke-width="3"/>
-    <rect x="140" y="480" width="180" height="120" fill="#fff8e1" stroke="${O}" stroke-width="3"/><path d="M125 485 L230 415 L335 485 Z" fill="#e63946" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
-    <g transform="translate(200 450) scale(2)"><ellipse cx="14" cy="10" rx="13" ry="8" fill="#1e6fd9"/><path d="M25 10 L34 2 V18 Z" fill="#1e6fd9"/><circle cx="8" cy="8" r="2" fill="#fff"/></g>
-    <path d="M190 560 h80 l-10 30 h-60 z" fill="#e8d5b5" stroke="${O}" stroke-width="3"/>
-    ${label(230, 640, 'Kuchnia', 140)}</g>
-  <g data-go="place" data-arg="pracownia" class="spot" role="button" aria-label="Pracownia">
-    <rect x="620" y="430" width="290" height="200" rx="26" fill="#d4c6f2" stroke="${O}" stroke-width="3"/>
-    <path d="M700 600 L730 470 M790 600 L760 470 M745 600 V560" stroke="#8a6a3b" stroke-width="8" stroke-linecap="round"/>
-    <rect x="690" y="460" width="110" height="90" fill="#fff" stroke="${O}" stroke-width="3"/>
-    <path d="M745 470 v70" stroke="#ff8c1a" stroke-width="3" stroke-dasharray="6 5"/>
-    <path d="M745 530 C705 505 705 480 730 480 C740 480 745 490 745 495 C745 490 750 480 760 480 C785 480 785 505 745 530 Z" fill="#e63946"/>
-    <path d="M820 470 v120" stroke="#8a6a3b" stroke-width="3"/>${['#e63946', '#1e6fd9', '#e63946', '#1e6fd9', '#e63946', '#1e6fd9'].map((c, i) => `<circle cx="820" cy="${485 + i * 18}" r="9" fill="${c}" stroke="${O}" stroke-width="2"/>`).join('')}
-    ${label(765, 640, 'Pracownia', 160)}</g>
-  <g data-go="adventure" class="spot" role="button" aria-label="Dom kotka">
-    <circle cx="500" cy="370" r="130" fill="#e9f5d0" stroke="${O}" stroke-width="3" stroke-dasharray="12 9"/>
-    <g transform="translate(395 280) scale(.52)">${houseSvg(S.adv.ch).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>
-    <g class="pulse">${label(500, 460, S.adv.ch >= CHAPTERS.length ? 'Dom kotka' : 'Przygoda', 170)}</g></g>
-  </svg>`;
+  const done = S.adv.ch >= CHAPTERS.length;
+  return `<div class="map"><img src="${IMG('mapa')}" alt="Mapa kociego miasteczka">
+    ${SPOTS.map(([g, a, l, x, y, w, h, lx, ly]) => `<button class="spot" data-go="${g}" ${a ? `data-arg="${a}"` : ''} aria-label="${l}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"></button><span class="lab" style="left:${lx}%;top:${ly}%">${l}</span>`).join('')}
+    <button class="spot dom" data-go="adventure" aria-label="Dom kotka" style="left:33%;top:30%;width:34%;height:34%">${houseSvg(S.adv.ch)}</button>
+    <span class="lab pulse" style="left:50%;top:61%">${done ? 'Dom kotka' : 'Przygoda'}</span></div>`;
 }
 
 /* ================= widoki ================= */
@@ -338,15 +306,16 @@ let view = 'home', st = {};
 function go(v, arg) {
   if (v !== 'parent' && v !== 'tired' && tired()) v = 'tired';
   if (v === 'home') S.adv.on = false;
-  view = v; st = {}; M.onclick = null; document.getElementById('heard').textContent = ''; V[v](arg); save();
+  view = v; st = {}; M.onclick = null; document.body.dataset.bg = BG[v] || ''; document.getElementById('heard').textContent = ''; V[v](arg); save();
 }
+const BG = {build: 'budowa', count: 'budowa', split: 'budowa', dad: 'budowa', place: 'budowa', path: 'park', bowls: 'kuchnia', mirror: 'pracownia', beads: 'pracownia', adventure: 'park', skills: 'park'};
 const advLine = kind => { const a = S.adv, ch = CHAPTERS[a.ch]; return a.on && ch?.game === kind ? `<div class="chap">${Array.from({length: ch.goal}, (_, i) => `<span class="${i < a.prog ? 'd' : ''}">${i + 1}</span>`).join('')}</div>` : ''; };
 
 const V = {
   home() {
     T.textContent = 'Kocie miasteczko';
     M.innerHTML = sayBox('Cześć! Dokąd idziemy?') + `<div class="mapwrap">${mapSvg()}</div>
-      <div class="row" style="justify-content:space-between"><button class="small" data-go="skills">📖 Co umiem</button><button class="small" id="lock" aria-label="Dla rodzica (przytrzymaj)">🔒</button></div>`;
+      <div class="row" style="justify-content:flex-end"><button class="small" id="lock" aria-label="Dla rodzica (przytrzymaj)">🔒</button></div>`;
     say('Cześć! Dokąd idziemy? Dotknij miejsca na mapie.' + (mic.hidden ? '' : ' Możesz też do mnie mówić.'));
     /* rodzic: przytrzymaj kłódkę 2 sekundy */
     const lock = document.getElementById('lock'); let tm;
@@ -481,9 +450,8 @@ const V = {
     T.textContent = 'Kocia ścieżka';
     const END = 50, FISH = [4, 13, 22, 27, 36];
     M.innerHTML = sayBox('') + `<div class="stage" style="align-items:center;gap:24px">
-      <button id="mDad" style="min-height:160px;font-size:28px;font-weight:800">${cat()}${greyCat()}<br>Gram z tatą</button>
-      <button id="mCat" style="min-height:160px;font-size:28px;font-weight:800">${cat()}${whiteCat()}<br>Gram z kotkiem</button></div>`;
-    M.querySelectorAll('.stage svg').forEach(s => { s.style.width = '80px'; s.style.height = '80px'; });
+      <button id="mDad" style="min-height:160px;font-size:28px;font-weight:800">${cat('ok', 'big2')}${greyCat('big2')}<br>Gram z tatą</button>
+      <button id="mCat" style="min-height:160px;font-size:28px;font-weight:800">${cat('ok', 'big2')}${whiteCat('big2')}<br>Gram z kotkiem</button></div>`;
     say('Wyścig do pola 50! Z kim grasz?');
     M.onclick = e => { const b = e.target.closest('button'); if (!b) return; st.mode = b.id === 'mDad' ? 'dad' : 'cat'; start(); };
 
@@ -493,7 +461,7 @@ const V = {
       M.onclick = click;
     }
     const other = cls => st.mode === 'dad' ? greyCat(cls) : whiteCat(cls);
-    const tok = p => p === 0 ? catSvg('ok', undefined, undefined, 'tok') : other('tok');
+    const tok = p => p === 0 ? cat('brick', 'tok') : other('tok');
     const dieHtml = n => { const on = {1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]}[n] || [];
       return `<div class="die" aria-label="${n}">${Array.from({length: 9}, (_, i) => `<i class="${on.includes(i) ? 'v' : ''}"></i>`).join('')}</div>`; };
     function draw(hl) {
@@ -502,10 +470,9 @@ const V = {
         return `<div class="sq ${FISH.includes(n) ? 'fsh' : ''} ${hl?.includes(n) ? 'hl' : ''}" data-n="${n}" style="--h:${[40, 200, 120, 330, 20][row]}">${n}${st.pos.map((p, k) => p === n ? tok(k) : '').join('')}</div>`;
       }).join('');
       const auto = st.turn === 1 && st.mode === 'cat';
-      M.innerHTML = sayBox('') + advLine('path') + `<div class="row" style="font-size:22px;font-weight:800">${cat()} ${st.pos[0] || 'start'} &nbsp;·&nbsp; ${other()} ${st.pos[1] || 'start'}</div>
+      M.innerHTML = sayBox('') + advLine('path') + `<div class="row score">${cat('brick')} ${st.pos[0] || 'start'} &nbsp;·&nbsp; ${other()} ${st.pos[1] || 'start'}</div>
         <div class="board">${sq}</div>
         <div class="row">${st.roll ? dieHtml(st.roll) : ''}<button id="roll" class="go" ${st.target !== null || auto || st.busy ? 'disabled' : ''}>Rzuć kostką (${st.names[st.turn]})</button></div>`;
-      M.querySelectorAll('.row svg').forEach(s => { s.style.width = '44px'; s.style.height = '44px'; });
       keepSay();
     }
     function roll() {
@@ -553,9 +520,9 @@ const V = {
     const colors = ['#f4a03a', '#9aa3ad', '#fff', '#6b4f3a'];
     const draw = () => {
       M.innerHTML = sayBox('') + advLine('bowls') + (st.ask
-        ? `<div class="stage"><div class="bowls">${st.b.map((x, i) => `<div class="bowl">${catSvg('happy', colors[i], '#0003', 'c')}<button disabled style="opacity:1">${fishSvg().repeat(x)}</button></div>`).join('')}</div></div>` + padHtml(st.ans)
+        ? `<div class="stage"><div class="bowls">${st.b.map((x, i) => `<div class="bowl">${guest(i, 'c')}<button disabled style="opacity:1">${fishSvg().repeat(x)}</button></div>`).join('')}</div></div>` + padHtml(st.ans)
         : `<div class="pile">${fishSvg().repeat(st.pile)}</div>
-           <div class="stage"><div class="bowls">${st.b.map((x, i) => `<div class="bowl">${catSvg('ok', colors[i], '#0003', 'c')}<button data-b="${i}" aria-label="miska ${i + 1}">${fishSvg().repeat(x)}</button><button class="small" data-u="${i}" ${x ? '' : 'disabled'} aria-label="zabierz rybkę">↩</button></div>`).join('')}</div></div>
+           <div class="stage"><div class="bowls">${st.b.map((x, i) => `<div class="bowl">${guest(i, 'c')}<button data-b="${i}" aria-label="miska ${i + 1}">${fishSvg().repeat(x)}</button><button class="small" data-u="${i}" ${x ? '' : 'disabled'} aria-label="zabierz rybkę">↩</button></div>`).join('')}</div></div>
            <div class="row"><button id="hint" aria-label="podpowiedź">💡</button></div>`);
       keepSay();
     };
