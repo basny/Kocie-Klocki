@@ -12,10 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
+:root{color-scheme:light;
   --bg:light-dark(#ffd23f,#2a2238);--panel:light-dark(#fff8e1,#3a3150);--ink:light-dark(#2b1d0e,#fdf4e3);
   --soft:light-dark(#7a5a2b,#cbbfe0);--ten:#1e6fd9;--one:#e63946;--green:#2a9d4b;--pick:#ff8c1a;--line:light-dark(#2b1d0e22,#ffffff22)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme]{color-scheme:light}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 20px/1.3 "Baloo 2",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
@@ -25,7 +25,7 @@ button:focus-visible{outline:4px solid var(--pick);outline-offset:3px}
 button[disabled]{opacity:.4}
 #app{height:100%;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;gap:12px}
-header h1{flex:1;margin:0;font-size:32px;font-weight:800;line-height:1.05}
+header h1{flex:0 1 auto;margin:0 auto 0 0;font-size:32px;font-weight:800;line-height:1.05;background:var(--panel);border-radius:20px;padding:6px 16px}
 #mic[hidden]{display:none}
 #mic.on{background:var(--one);color:#fff;animation:pulse 1s infinite}
 @keyframes pulse{50%{transform:scale(1.08)}}
@@ -56,7 +56,7 @@ main>*{flex-shrink:0}
 .menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px}
 .menu button{min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:24px;font-weight:800;border-radius:28px}
 .menu .ico{display:flex;align-items:flex-end;justify-content:center;gap:6px;min-height:60px}
-.menu .adv{grid-column:1/-1;background:var(--pick);color:#fff;flex-direction:row;gap:20px;min-height:110px;font-size:30px}
+.menu .adv{grid-column:1/-1;background:var(--pick);color:#2b1d0e;flex-direction:row;gap:20px;min-height:110px;font-size:30px}
 .menu .adv svg{width:90px;height:90px}
 button .mini{display:inline-flex;align-items:flex-end;gap:6px}
 .pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;max-width:520px;margin:0 auto;width:100%}
@@ -104,7 +104,7 @@ button .mini{display:inline-flex;align-items:flex-end;gap:6px}
 .house{width:min(100%,380px);height:auto;margin:0 auto;display:block}
 .chap{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .chap span{width:36px;height:36px;border-radius:50%;background:#0001;display:flex;align-items:center;justify-content:center;font-weight:800}
-.chap span.d{background:var(--green);color:#fff}.chap span.c{background:var(--pick);color:#fff}
+.chap span.d{background:var(--green);color:#fff}.chap span.c{background:var(--pick);color:#2b1d0e}
 .menu.place button{min-height:320px;font-size:28px}
 .mapwrap{flex:1 0 auto;display:flex;justify-content:center}
 .map{position:relative;width:min(100%,calc((100vh - 270px) * 4 / 3));aspect-ratio:4/3;border-radius:32px;overflow:hidden;box-shadow:0 6px 0 var(--line)}
