@@ -96,19 +96,19 @@ button .mini{display:inline-flex;align-items:flex-end;gap:6px}
 .sq .tok+.tok{inset:-10px -8px auto auto}
 .sq .fish{position:absolute;right:2px;bottom:2px;width:34%;height:auto;pointer-events:none}
 .sq .home{position:absolute;right:-4px;bottom:-4px;width:62%;height:auto;pointer-events:none}
-.sq.now{outline:4px solid var(--green);animation:pulse 1.2s infinite}
-.sq.land{animation:land .6s}
-@keyframes pulse{50%{outline-color:#fff0}}
-@keyframes land{0%{transform:translateY(-60%)}60%{transform:translateY(6%)}100%{transform:none}}
+.sq.now{outline:4px solid var(--green)}
+.sq .tok.hop{animation:hop .4s ease-out}.sq .tok.drop{animation:drop .7s ease-in}
+@keyframes hop{0%{transform:translate(-70%,0)}45%{transform:translate(-35%,-45%)}100%{transform:none}}
+@keyframes drop{0%{transform:translateY(-150%)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.sq .tok.hop,.sq .tok.drop{animation:none}}
 .pathwrap{display:flex;align-items:flex-start;gap:6px;width:100%;max-width:900px;margin:0 auto}.pathwrap .board{flex:1}
 .startpad{position:relative;width:64px;min-height:64px;border-radius:12px;background:#fff8;border:3px dashed var(--green);font-weight:800;font-size:13px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px}
 .startpad .tok{position:absolute;top:4px;left:2px;width:38px;height:38px}.startpad .tok+.tok{left:auto;right:2px}
 .startpad.empty{opacity:.45}
 .turn{display:inline-flex;align-items:center;gap:10px;background:#fffbe9;padding:4px 18px 4px 8px;border-radius:30px;box-shadow:0 3px 0 var(--line)}
 .kot.big1{width:52px;height:52px}
-button.die{min-height:0;cursor:pointer;border:0}button.die.ready{animation:pulse2 1.4s infinite}
+button.die{min-height:0;cursor:pointer;border:0}
 button.die.spin{transform:rotate(18deg)}
-@keyframes pulse2{50%{transform:scale(1.08)}}
 .ask button{min-width:110px;min-height:80px;font-size:24px;font-weight:800}
 @media(orientation:portrait){.board:not(.b100) .sq{aspect-ratio:1}}
 .die{width:88px;height:88px;background:#fff;border-radius:18px;display:grid;grid-template-columns:repeat(3,1fr);padding:10px;gap:4px;box-shadow:0 5px 0 var(--line)}
@@ -581,11 +581,11 @@ const V = {
     const isCat = () => st.turn === 1 && st.mode === 'cat';
     const dieHtml = (n, cls = '') => { const on = {1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]}[n] || [];
       return `<button id="die" class="die ${cls}" aria-label="kostka ${n || ''}">${Array.from({length: 9}, (_, i) => `<i class="${on.includes(i) ? 'v' : ''}"></i>`).join('')}</button>`; };
-    const toks = n => st.pos.map((p, k) => p === n ? tok(k) : '').join('');
-    function draw(hl = [], jump) {
+    const toks = (n, anim) => st.pos.map((p, k) => p === n ? tok(k, 'tok' + (anim && k === st.turn ? ' ' + anim : '')) : '').join('');
+    function draw(hl = [], anim) {
       const sq = Array.from({length: END}, (_, i) => {
         const n = i + 1, row = Math.floor(i / 10), here = st.pos[st.turn] === n && st.target === null && !st.busy;
-        return `<div class="sq ${hl.includes(n) ? 'hl' : ''} ${here ? 'now' : ''} ${jump === n ? 'land' : ''}" data-n="${n}" style="--h:${[40, 200, 120, 330, 20, 60, 180, 270, 0, 90][row]}">${n}${FISH.includes(n) ? fishSvg() : ''}${n === END ? `<img class="home" src="${IMG('dom-7')}" alt="">` : ''}${toks(n)}</div>`;
+        return `<div class="sq ${hl.includes(n) ? 'hl' : ''} ${here ? 'now' : ''}" data-n="${n}" style="--h:${[40, 200, 120, 330, 20, 60, 180, 270, 0, 90][row]}">${n}${FISH.includes(n) ? fishSvg() : ''}${n === END ? `<img class="home" src="${IMG('dom-7')}" alt="">` : ''}${toks(n, anim)}</div>`;
       }).join('');
       const can = st.target === null && !st.busy && !st.ask && !isCat();
       const who = st.turn === 0 ? 'Twoja kolej' : st.mode === 'dad' ? 'Kolej taty' : 'Kolej kotka';
@@ -615,15 +615,15 @@ const V = {
       if (n !== t) S.skills.path.miss++;
       const seq = Array.from({length: t - from}, (_, i) => from + i + 1), gap = n !== t ? 750 : 600;
       st.busy = true; say((n !== t ? 'Policzmy razem: ' : 'Tak! ') + seq.join(', ') + '.');
-      seq.forEach((k, i) => setTimeout(() => { if (view !== 'path') return; st.pos[st.turn] = k; draw(seq.slice(0, i + 1)); }, 300 + i * gap));
+      seq.forEach((k, i) => setTimeout(() => { if (view !== 'path') return; st.pos[st.turn] = k; draw(seq.slice(0, i + 1), 'hop'); }, 300 + i * gap));
       setTimeout(() => { if (view === 'path') arrive(t); }, 500 + seq.length * gap);
     }
     function arrive(n) {
       if (FISH.includes(n) && n + 10 <= END) {
         /* rybka: w siatce po 10 skok o 10 to dokładnie jeden rząd w dół */
-        const land = n + 10; draw([n, land], land);
+        const land = n + 10; draw([n, land]);
         say(`Rybka! Skok o 10, jeden rząd w dół. ${n} i 10 to ${land}.`);
-        setTimeout(() => { if (view !== 'path') return; st.pos[st.turn] = land; draw([land], land); setTimeout(() => view === 'path' && next(land, true), 1600); }, 1200);
+        setTimeout(() => { if (view !== 'path') return; st.pos[st.turn] = land; draw([land], 'drop'); setTimeout(() => view === 'path' && next(land, true), 1600); }, 1200);
         return;
       }
       next(n);
