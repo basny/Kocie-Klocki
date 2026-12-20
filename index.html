@@ -91,10 +91,26 @@ button .mini{display:inline-flex;align-items:flex-end;gap:6px}
 @keyframes celeDrop{from{transform:translateY(-60vh) rotate(-30deg);opacity:0}30%{opacity:1}to{transform:translateY(0) rotate(var(--r))}}
 .board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;width:100%;max-width:820px;margin:0 auto}
 .sq{aspect-ratio:1.25;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(14px,2.6vw,24px);position:relative;background:hsl(var(--h) 80% 86%);color:#2b1d0e;cursor:pointer;min-height:36px}
-.sq.fsh:after{content:"";position:absolute;right:3px;bottom:3px;width:16px;height:10px;border-radius:50%;background:#1e6fd9}
 .sq.hl{outline:4px solid var(--pick)}
-.sq .tok{position:absolute;inset:-6px auto auto -6px;width:30px;height:30px}
-.sq .tok+.tok{inset:-6px -6px auto auto}
+.sq .tok{position:absolute;inset:-10px auto auto -8px;width:42px;height:42px;z-index:2;filter:drop-shadow(0 2px 2px #0005)}
+.sq .tok+.tok{inset:-10px -8px auto auto}
+.sq .fish{position:absolute;right:2px;bottom:2px;width:34%;height:auto;pointer-events:none}
+.sq .home{position:absolute;right:-4px;bottom:-4px;width:62%;height:auto;pointer-events:none}
+.sq.now{outline:4px solid var(--green);animation:pulse 1.2s infinite}
+.sq.land{animation:land .6s}
+@keyframes pulse{50%{outline-color:#fff0}}
+@keyframes land{0%{transform:translateY(-60%)}60%{transform:translateY(6%)}100%{transform:none}}
+.pathwrap{display:flex;align-items:flex-start;gap:6px;width:100%;max-width:900px;margin:0 auto}.pathwrap .board{flex:1}
+.startpad{position:relative;width:64px;min-height:64px;border-radius:12px;background:#fff8;border:3px dashed var(--green);font-weight:800;font-size:13px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px}
+.startpad .tok{position:absolute;top:4px;left:2px;width:38px;height:38px}.startpad .tok+.tok{left:auto;right:2px}
+.startpad.empty{opacity:.45}
+.turn{display:inline-flex;align-items:center;gap:10px;background:#fffbe9;padding:4px 18px 4px 8px;border-radius:30px;box-shadow:0 3px 0 var(--line)}
+.kot.big1{width:52px;height:52px}
+button.die{min-height:0;cursor:pointer;border:0}button.die.ready{animation:pulse2 1.4s infinite}
+button.die.spin{transform:rotate(18deg)}
+@keyframes pulse2{50%{transform:scale(1.08)}}
+.ask button{min-width:110px;min-height:80px;font-size:24px;font-weight:800}
+@media(orientation:portrait){.board:not(.b100) .sq{aspect-ratio:1}}
 .die{width:88px;height:88px;background:#fff;border-radius:18px;display:grid;grid-template-columns:repeat(3,1fr);padding:10px;gap:4px;box-shadow:0 5px 0 var(--line)}
 .die i{border-radius:50%;background:#2b1d0e;visibility:hidden}.die i.v{visibility:visible}
 .bowls{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:flex-end}
@@ -150,7 +166,7 @@ body[data-bg]:not([data-bg=""]) .stage{background:color-mix(in srgb,var(--panel)
 .pic .slot{width:44px;height:22px;border:3px dashed var(--soft);border-radius:5px}
 .mini-cat{width:52px;height:52px;object-fit:contain}
 .board.b100 .sq{aspect-ratio:1.7;min-height:30px;font-size:clamp(13px,2.2vw,20px)}.board.b100{max-width:min(820px,calc((100vh - 350px) * 1.7))}
-.board.b100 .sq .tok{width:24px;height:24px}
+.board.b100 .sq .tok{width:30px;height:30px}
 @media(max-height:860px){:root{--dot:52px}}
 @media(max-height:780px){.say .kot{width:60px;height:60px}.say p{font-size:21px}.say{padding:6px 14px}main{gap:10px;padding-top:8px}
   .stage{min-height:200px}.pad button,.row button{min-height:56px}.answer{min-height:64px;font-size:52px}.big{font-size:60px}header h1{font-size:28px}button{min-height:56px}
@@ -556,29 +572,40 @@ const V = {
       st.mode = b.id === 'mDad' ? 'dad' : 'cat'; start(); };
 
     function start() {
-      Object.assign(st, {pos: [0, 0], turn: 0, roll: 0, target: null, busy: false, names: ['Ty', st.mode === 'dad' ? 'Tata' : 'Kotek']});
-      draw(); say('Rzuć kostką i przesuń kotka. Na rybce skaczesz o 10!');
+      Object.assign(st, {pos: [0, 0], turn: 0, roll: 0, target: null, busy: false, rounds: 0, ask: false, names: ['Ty', st.mode === 'dad' ? 'Tata' : 'Kotek']});
+      draw(); say('Rzuć kostką i przesuń kotka. Rybka to skok o 10, czyli jeden rząd w dół!');
       M.onclick = click;
     }
     const other = cls => st.mode === 'dad' ? greyCat(cls) : whiteCat(cls);
-    const tok = p => p === 0 ? cat('brick', 'tok') : other('tok');
-    const dieHtml = n => { const on = {1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]}[n] || [];
-      return `<div class="die" aria-label="${n}">${Array.from({length: 9}, (_, i) => `<i class="${on.includes(i) ? 'v' : ''}"></i>`).join('')}</div>`; };
-    function draw(hl) {
+    const tok = (p, cls = 'tok') => p === 0 ? cat('brick', cls) : other(cls);
+    const isCat = () => st.turn === 1 && st.mode === 'cat';
+    const dieHtml = (n, cls = '') => { const on = {1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]}[n] || [];
+      return `<button id="die" class="die ${cls}" aria-label="kostka ${n || ''}">${Array.from({length: 9}, (_, i) => `<i class="${on.includes(i) ? 'v' : ''}"></i>`).join('')}</button>`; };
+    const toks = n => st.pos.map((p, k) => p === n ? tok(k) : '').join('');
+    function draw(hl = [], jump) {
       const sq = Array.from({length: END}, (_, i) => {
-        const n = i + 1, row = Math.floor(i / 10);
-        return `<div class="sq ${FISH.includes(n) ? 'fsh' : ''} ${hl?.includes(n) ? 'hl' : ''}" data-n="${n}" style="--h:${[40, 200, 120, 330, 20, 60, 180, 270, 0, 90][row]}">${n}${st.pos.map((p, k) => p === n ? tok(k) : '').join('')}</div>`;
+        const n = i + 1, row = Math.floor(i / 10), here = st.pos[st.turn] === n && st.target === null && !st.busy;
+        return `<div class="sq ${hl.includes(n) ? 'hl' : ''} ${here ? 'now' : ''} ${jump === n ? 'land' : ''}" data-n="${n}" style="--h:${[40, 200, 120, 330, 20, 60, 180, 270, 0, 90][row]}">${n}${FISH.includes(n) ? fishSvg() : ''}${n === END ? `<img class="home" src="${IMG('dom-7')}" alt="">` : ''}${toks(n)}</div>`;
       }).join('');
-      const auto = st.turn === 1 && st.mode === 'cat';
-      M.innerHTML = sayBox('') + advLine('path') + `<div class="row score">${cat('brick')} ${st.pos[0] || 'start'} &nbsp;·&nbsp; ${other()} ${st.pos[1] || 'start'}</div>
-        <div class="board ${END === 100 ? 'b100' : ''}">${sq}</div>
-        <div class="row">${st.roll ? dieHtml(st.roll) : ''}<button id="roll" class="go" ${st.target !== null || auto || st.busy ? 'disabled' : ''}>Rzuć kostką (${st.names[st.turn]})</button></div>`;
+      const can = st.target === null && !st.busy && !st.ask && !isCat();
+      const who = st.turn === 0 ? 'Twoja kolej' : st.mode === 'dad' ? 'Kolej taty' : 'Kolej kotka';
+      M.innerHTML = sayBox('') + advLine('path') + `<div class="row score"><span class="turn">${tok(st.turn, 'big1')} ${who}</span></div>
+        <div class="pathwrap"><div class="startpad ${st.pos.includes(0) ? '' : 'empty'}">START${toks(0)}</div>
+        <div class="board ${END === 100 ? 'b100' : ''}">${sq}</div></div>
+        ${st.ask ? `<div class="row ask"><button data-who="0">${tok(0, 'big1')}</button><button data-who="1">${tok(1, 'big1')}</button><button data-who="2">Remis</button></div>`
+          : `<div class="row">${dieHtml(st.roll, can ? 'ready' : '')}<button id="roll" class="go" ${can ? '' : 'disabled'}>Rzuć kostką</button></div>`}`;
       keepSay();
     }
     function roll() {
-      st.roll = rnd(1, 6); st.target = Math.min(END, st.pos[st.turn] + st.roll);
-      if (st.turn === 1 && st.mode === 'cat') { draw(); say(`Kotek wyrzucił ${st.roll}.`); setTimeout(() => view === 'path' && step(st.target), 1500); return; }
-      draw(); say(`${st.roll}! ${st.turn === 0 ? 'Policz skoki na głos.' : 'Tato, policz skoki na głos.'} Gdzie stanie kotek? Dotknij pola${mic.hidden ? '' : ' albo powiedz liczbę'}.`);
+      if (st.busy || st.target !== null || st.ask) return;
+      st.busy = true; let k = 0;
+      const tick = setInterval(() => { if (view !== 'path') return clearInterval(tick); st.roll = rnd(1, 6); draw(); M.querySelector('#die')?.classList.add('spin'); if (++k >= 6) { clearInterval(tick); rolled(); } }, 110);
+    }
+    function rolled() {
+      st.busy = false; st.target = Math.min(END, st.pos[st.turn] + st.roll); draw();
+      const ask = mic.hidden ? '' : ' albo powiedz liczbę';
+      if (isCat()) say(`Kotek wyrzucił ${st.roll}. Pomóż mu: policz skoki. Gdzie stanie? Dotknij pola${ask}.`);
+      else say(`${st.roll}! ${st.turn === 0 ? 'Policz skoki na głos.' : 'Tato, policz skoki na głos.'} Gdzie stanie kotek? Dotknij pola${ask}.`);
     }
     /* ruch pole po polu z liczeniem na głos (Siegler i Ramani); źle usłyszana liczba nie jest pomyłką */
     function step(n, voice) {
@@ -587,29 +614,51 @@ const V = {
       if (n !== t && voice) { say(`Słyszę ${n}. Policz jeszcze raz i dotknij pola.`); return; }
       if (n !== t) S.skills.path.miss++;
       const seq = Array.from({length: t - from}, (_, i) => from + i + 1), gap = n !== t ? 750 : 600;
-      st.busy = true; say((n !== t ? 'Policzmy razem: ' : '') + seq.join(', ') + '.');
+      st.busy = true; say((n !== t ? 'Policzmy razem: ' : 'Tak! ') + seq.join(', ') + '.');
       seq.forEach((k, i) => setTimeout(() => { if (view !== 'path') return; st.pos[st.turn] = k; draw(seq.slice(0, i + 1)); }, 300 + i * gap));
-      setTimeout(() => { st.busy = false; if (view === 'path') arrive(t); }, 500 + seq.length * gap);
+      setTimeout(() => { if (view === 'path') arrive(t); }, 500 + seq.length * gap);
     }
     function arrive(n) {
-      let land = n, msg = `Pole ${n}.`;
-      if (FISH.includes(n) && n + 10 <= END) { land = n + 10; msg = `Rybka! Skok o 10. ${n} i 10 to ${land}.`; }
-      st.pos[st.turn] = land; st.target = null;
+      if (FISH.includes(n) && n + 10 <= END) {
+        /* rybka: w siatce po 10 skok o 10 to dokładnie jeden rząd w dół */
+        const land = n + 10; draw([n, land], land);
+        say(`Rybka! Skok o 10, jeden rząd w dół. ${n} i 10 to ${land}.`);
+        setTimeout(() => { if (view !== 'path') return; st.pos[st.turn] = land; draw([land], land); setTimeout(() => view === 'path' && next(land, true), 1600); }, 1200);
+        return;
+      }
+      next(n);
+    }
+    function next(land, fish) {
+      st.busy = false; st.target = null;
       if (land >= END) {
         const w = st.names[st.turn]; S.skills.path.done++; logIt(`Kocia ścieżka: na mecie ${w}`);
-        draw(); happy(); say(`${msg} ${w === 'Ty' ? 'Twój kotek jest w domu! Brawo!' : w + ' jest w domu! Zagramy jeszcze raz?'}`);
+        draw(); if (w === 'Ty') happy('Brawo!', 'W domu!'); say(`${w === 'Ty' ? 'Twój kotek jest w domu! Brawo!' : w + ' jest w domu! Zagramy jeszcze raz?'}`);
         M.querySelector('#roll').outerHTML = '<button id="again" class="go">Jeszcze raz</button>';
         won('path', () => {}, 3000); return;
       }
-      st.turn = 1 - st.turn; draw();
+      const msg = fish ? '' : `Pole ${land}.`;
+      if (st.turn === 1) st.rounds++;
+      st.turn = 1 - st.turn;
+      /* co 3 rundy: porównywanie liczb w kontekście wyścigu */
+      if (st.turn === 0 && st.rounds % 3 === 0) { st.ask = true; draw(); say(`${msg} ${st.names[0]}: ${st.pos[0]}, ${st.names[1].toLowerCase()}: ${st.pos[1]}. Kto prowadzi?`); return; }
+      draw(); turnSay(msg);
+    }
+    function turnSay(msg = '') {
       say(msg + (st.turn === 1 ? (st.mode === 'dad' ? ' Teraz tata.' : ' Teraz kotek.') : ' Twoja kolej.'));
-      if (st.turn === 1 && st.mode === 'cat') setTimeout(() => { if (view === 'path') roll(); }, 2000);
+      if (isCat()) setTimeout(() => { if (view === 'path') roll(); }, 1800);
+    }
+    function answer(w) {
+      const [a, b] = st.pos, ok = a === b ? 2 : a > b ? 0 : 1, nm = i => i === 0 ? 'Ty' : st.names[1].toLowerCase();
+      const t = w !== ok ? (a === b ? `Oboje stoicie na ${a}. To remis!` : `Spójrz: ${Math.max(a, b)} to więcej niż ${Math.min(a, b)}. Prowadzi ${nm(ok)}.`)
+        : (a === b ? `Tak, remis! Oboje na ${a}.` : `Tak! ${Math.max(a, b)} to więcej niż ${Math.min(a, b)}.`);
+      st.ask = false; draw(); if (w === ok) celebrate('Tak!', a === b ? `${a} = ${b}` : `${Math.max(a, b)} > ${Math.min(a, b)}`, 1300); say(t + ' Twoja kolej.');
     }
     st.onNum = n => step(n, true);
     function click(e) {
       const sq = e.target.closest('[data-n]'), b = e.target.closest('button');
-      if (sq && st.target !== null && !(st.turn === 1 && st.mode === 'cat')) step(+sq.dataset.n);
-      else if (b?.id === 'roll') roll();
+      if (sq && st.target !== null) step(+sq.dataset.n);
+      else if (b?.dataset.who) answer(+b.dataset.who);
+      else if ((b?.id === 'roll' || b?.id === 'die') && !isCat()) roll();
       else if (b?.id === 'again') V.path();
     }
   },
