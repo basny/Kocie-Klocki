@@ -129,6 +129,16 @@ body[data-bg]:not([data-bg=""]) .stage{background:color-mix(in srgb,var(--panel)
 .lvl{display:flex;align-items:center;gap:8px;margin:4px 0}.lvl span{flex:1}
 .holding{animation:holdfill var(--ms,2s) linear forwards}
 @keyframes holdfill{to{box-shadow:inset 0 -70px 0 var(--pick)}}
+.frame i.x,.extra i.x{background:transparent;border:3px dashed var(--soft);cursor:default;animation:none}
+.frame i[data-f]{cursor:pointer}
+.pic{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;max-width:760px}
+.pic .kot{width:60px;height:60px}.pic .fish{width:50px;height:41px}
+.pic .grp{display:inline-flex;flex-wrap:wrap;gap:8px;padding:6px 10px;border:4px dashed var(--green);border-radius:16px}
+.pic .gone{opacity:.22}.pic .line{display:flex;gap:8px;align-items:center;width:100%;justify-content:flex-start}
+.pic .slot{width:44px;height:22px;border:3px dashed var(--soft);border-radius:5px}
+.mini-cat{width:52px;height:52px;object-fit:contain}
+.board.b100 .sq{aspect-ratio:1.7;min-height:30px;font-size:clamp(13px,2.2vw,20px)}.board.b100{max-width:min(820px,calc((100vh - 350px) * 1.7))}
+.board.b100 .sq .tok{width:24px;height:24px}
 @media(max-height:860px){:root{--dot:52px}}
 @media(max-height:780px){.say .kot{width:60px;height:60px}.say p{font-size:21px}.say{padding:6px 14px}main{gap:10px;padding-top:8px}
   .stage{min-height:200px}.pad button,.row button{min-height:56px}.answer{min-height:64px;font-size:52px}.big{font-size:60px}header h1{font-size:28px}button{min-height:56px}
@@ -145,19 +155,19 @@ const KEY = 'kocie-klocki-v1';
 const blank = () => ({
   skills: {build: {lvl: 0, streak: 0, done: 0, hints: 0}, count: {lvl: 0, streak: 0, done: 0, hints: 0}, split: {done: 0, towers: {}}, dad: {done: 0},
     path: {done: 0, miss: 0}, bowls: {lvl: 0, streak: 0, done: 0, hints: 0}, mirror: {lvl: 0, streak: 0, done: 0}, beads: {lvl: 0, streak: 0, done: 0, hints: 0},
-    jump: {lvl: 0, streak: 0, done: 0, hints: 0}},
-  adv: {ch: 0, prog: 0, on: false}, days: {}, limit: 15, voice: true, stars: 0, why: 0
+    jump: {lvl: 0, streak: 0, done: 0, hints: 0}, minus: {lvl: 0, streak: 0, done: 0, hints: 0}, riddle: {lvl: 0, streak: 0, done: 0, hints: 0}},
+  adv: {ch: 0, prog: 0, on: false}, days: {}, limit: 0, v: 2, pathEnd: 50, voice: true, stars: 0, why: 0
 });
 let S;
 const load = raw => { const b = blank(), d = raw || {}; const sk = Object.assign(b.skills, d.skills); for (const k in b.skills) sk[k] = Object.assign(blank().skills[k], sk[k]); return Object.assign(b, d, {skills: sk, adv: Object.assign(b.adv, d.adv)}); };
-try { S = load(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = blank(); }
+try { const raw = JSON.parse(localStorage.getItem(KEY) || '{}'); S = load(raw); if ((raw.v || 0) < 2) S.limit = 0; /* 20.12: limit czasu domyślnie wyłączony */ } catch { S = blank(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} window.claude?.hot?.snapshot?.(() => ({S})); };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const day = () => (S.days[today()] ??= {sec: 0, log: []});
 const logIt = t => { day().log.push(t); save(); };
 let extra = 0;
 setInterval(() => { if (!document.hidden && !['home', 'parent', 'tired'].includes(view)) { day().sec += 5; save(); if (tired()) go('tired'); } }, 5000);
-const tired = () => day().sec >= (S.limit + extra) * 60 && view !== 'tired' && view !== 'parent';
+const tired = () => S.limit > 0 && day().sec >= (S.limit + extra) * 60 && view !== 'tired' && view !== 'parent';
 
 const RANGES = [[11, 20], [20, 40], [20, 60], [10, 99]];
 const levelUp = (sk, max = RANGES.length - 1) => { sk.streak++; if (sk.streak >= 3 && sk.lvl < max) { sk.lvl++; sk.streak = 0; return true; } return false; };
@@ -227,14 +237,17 @@ const CMDS = [
   [/zbuduj|buduj/, () => go('build')],
   [/ile tu|policz/, () => go('count')],
   [/roz[lł][oó][zż]/, () => go('split')],
-  [/przez|dziesi[aą]tk/, () => go('jump')],
+  [/dodaj|przez|dziesi[aą]tk/, () => go('jump')],
   [/[sś]cie[zż]k|plansz|wy[sś]cig/, () => go('path')],
   [/misk|rybk/, () => go('bowls')],
   [/lustr|symetr/, () => go('mirror')],
   [/korali|wz[oó]r/, () => go('beads')],
   [/plac|budow/, () => go('place', 'budowa')],
   [/pracowni|plastyk/, () => go('place', 'pracownia')],
-  [/kuchni/, () => go('bowls')],
+  [/kuchni/, () => go('place', 'kuchnia')],
+  [/zagadk/, () => go('riddle')],
+  [/odejm|zabierz|minus/, () => go('minus')],
+  [/rozgrzewk/, () => startWarm()],
   [/menu|start|mapa|miasteczk|wr[oó][cć]/, () => go('home')],
 ];
 function heard(text) {
@@ -299,6 +312,10 @@ const CHAPTERS = [
 ];
 const houseSvg = c => c > 0 ? `<img class="house" src="${IMG('dom-' + Math.min(c, 7))}" alt="Dom kotka">`
   : `<svg class="house" viewBox="0 0 400 300" aria-label="Plac pod dom"><path d="M40 272 H360 M70 252 V145 L200 50 L330 145 V252" fill="none" stroke="#2b1d0e55" stroke-width="5" stroke-dasharray="12 9"/></svg>`;
+/* rozgrzewka dnia: 5 krótkich zadań z różnych gier (powtórki mieszane) */
+let warm = null;
+const WARM = ['count', 'build', 'jump', 'minus', 'riddle', 'beads', 'split', 'mirror'];
+function startWarm() { warm = {list: shuffle([...WARM]).slice(0, 5), i: 0}; const first = warm.list[0]; go(first); }
 /* kolejne domy są odrobinę dłuższe */
 const goal = ch => ch.goal + (S.stars ? 1 : 0);
 /* każda gra po sukcesie woła won(rodzaj, następnaRunda) */
@@ -306,6 +323,7 @@ function won(kind, nextRound, delay = 2300) {
   delay += whyDelay; whyDelay = 0;
   setTimeout(() => {
     if (view !== kind) return;
+    if (warm && warm.list[warm.i] === kind) { warm.i++; if (warm.i >= warm.list.length) { warm = null; go('warmdone'); } else go(warm.list[warm.i]); return; }
     const a = S.adv, ch = CHAPTERS[a.ch];
     if (a.on && ch && ch.game === kind) { a.prog++; save(); if (a.prog >= goal(ch)) { a.ch++; a.prog = 0; save(); go('adventure', true); return; } }
     nextRound();
@@ -319,12 +337,16 @@ const GAMES = {
   count: [() => `${tower()}${tower()}${singles(2)}`, 'Ile tu jest?'],
   split: [() => `<div class="tower">${brick().repeat(4)}${brick('var(--pick)').repeat(3)}</div>`, 'Rozłóż wieżę'],
   dad: [() => `${singles(4)}`, 'Zadanie dla taty'],
-  jump: [() => `<span style="font-size:34px;font-weight:800">8+5</span>`, 'Przez dziesiątkę'],
+  jump: [() => `<span style="font-size:34px;font-weight:800">8+5</span>`, 'Dodaj przez 10'],
+  minus: [() => `<span style="font-size:34px;font-weight:800">13−5</span>`, 'Odejmij przez 10'],
+  bowls: [() => `${fishSvg()}${fishSvg()}`, 'Kocie miski'],
+  riddle: [() => `${guest(0, 'mini-cat')}${guest(1, 'mini-cat')}<span style="font-size:34px;font-weight:800">?</span>`, 'Kocie zagadki'],
   mirror: [() => `<div style="display:grid;grid-template-columns:repeat(4,16px);gap:2px">${[1, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0].map(x => `<div class="cell" style="--c:${x ? 'var(--one)' : '#0001'}"></div>`).join('')}</div>`, 'Kocie lustro'],
   beads: [() => `${['#e63946', '#1e6fd9', '#e63946', '#1e6fd9'].map(c => `<svg width="24" height="24"><circle cx="12" cy="12" r="11" fill="${c}"/></svg>`).join('')}`, 'Kocie koraliki'],
 };
 const PLACES = {
-  budowa: {title: 'Plac budowy', say: 'Plac budowy! Tu budujemy i liczymy klocki.', games: ['build', 'count', 'jump', 'split', 'dad']},
+  budowa: {title: 'Plac budowy', say: 'Plac budowy! Tu budujemy i liczymy klocki.', games: ['build', 'count', 'jump', 'minus', 'split', 'dad']},
+  kuchnia: {title: 'Kuchnia', say: 'Kuchnia! Tu dzielimy rybki i rozwiązujemy kocie zagadki.', games: ['bowls', 'riddle']},
   pracownia: {title: 'Pracownia', say: 'Pracownia! Tu rysujemy i nawlekamy koraliki.', games: ['mirror', 'beads']},
 };
 const O = '#2b1d0e';
@@ -335,7 +357,7 @@ const SPOTS = [
   ['place', 'budowa', 'Plac budowy', 2, 2, 42, 33, 22, 33],
   ['path', '', 'Kocia ścieżka', 57, 8, 40, 26, 76, 30],
   ['place', 'pracownia', 'Pracownia', 1, 40, 27, 36, 15, 72],
-  ['bowls', '', 'Kuchnia', 71, 33, 29, 40, 85, 72],
+  ['place', 'kuchnia', 'Kuchnia', 71, 33, 29, 40, 85, 72],
   ['skills', '', 'Co umiem', 34, 66, 31, 34, 49, 95],
 ];
 function mapSvg() {
@@ -352,17 +374,19 @@ const T = document.getElementById('title');
 let view = 'home', st = {};
 function go(v, arg) {
   if (v !== 'parent' && v !== 'tired' && tired()) v = 'tired';
-  if (v === 'home') S.adv.on = false;
-  view = v; st = {}; M.onclick = null; document.body.dataset.bg = BG[v] || ''; document.getElementById('heard').textContent = ''; V[v](arg); save();
+  if (v === 'home') { S.adv.on = false; warm = null; }
+  view = v; st = {}; M.onclick = null; document.body.dataset.bg = (v === 'place' ? arg : BG[v]) || ''; document.getElementById('heard').textContent = ''; V[v](arg); save();
 }
-const BG = {build: 'budowa', count: 'budowa', jump: 'budowa', split: 'budowa', dad: 'budowa', place: 'budowa', path: 'park', bowls: 'kuchnia', mirror: 'pracownia', beads: 'pracownia', adventure: 'park', skills: 'park'};
-const advLine = kind => { const a = S.adv, ch = CHAPTERS[a.ch]; return a.on && ch?.game === kind ? `<div class="chap">${Array.from({length: goal(ch)}, (_, i) => `<span class="${i < a.prog ? 'd' : ''}">${i + 1}</span>`).join('')}</div>` : ''; };
+const BG = {build: 'budowa', count: 'budowa', jump: 'budowa', minus: 'budowa', riddle: 'kuchnia', warmdone: 'park', split: 'budowa', dad: 'budowa', place: 'budowa', path: 'park', bowls: 'kuchnia', mirror: 'pracownia', beads: 'pracownia', adventure: 'park', skills: 'park'};
+const advLine = kind => { if (warm) return `<div class="chap">${warm.list.map((g, i) => `<span class="${i < warm.i ? 'd' : i === warm.i ? 'c' : ''}">☀</span>`).join('')}</div>`;
+  const a = S.adv, ch = CHAPTERS[a.ch]; return a.on && ch?.game === kind ? `<div class="chap">${Array.from({length: goal(ch)}, (_, i) => `<span class="${i < a.prog ? 'd' : ''}">${i + 1}</span>`).join('')}</div>` : ''; };
 
 const V = {
   home() {
     T.textContent = 'Kocie miasteczko';
     M.innerHTML = sayBox('Cześć! Dokąd idziemy?') + `<div class="mapwrap">${mapSvg()}</div>
-      <div class="row" style="justify-content:flex-end"><button class="small" id="lock" aria-label="Dla rodzica">🔒</button></div>`;
+      <div class="row" style="justify-content:space-between"><button class="go" id="warm" style="font-size:24px;font-weight:800">☀️ Rozgrzewka${day().warm ? ' ✓' : ''}</button><button class="small" id="lock" aria-label="Dla rodzica">🔒</button></div>`;
+    document.getElementById('warm').onclick = () => startWarm();
     say('Cześć! Dokąd idziemy? Dotknij miejsca na mapie.' + (mic.hidden ? '' : ' Możesz też do mnie mówić.'));
     /* rodzic: przytrzymaj kłódkę 2 sekundy */
     const lock = document.getElementById('lock');
@@ -493,12 +517,16 @@ const V = {
   /* 4. Kocia ścieżka: liniowa planszówka 1–50 (Siegler i Ramani) */
   path() {
     T.textContent = 'Kocia ścieżka';
-    const END = 50, FISH = [4, 13, 22, 27, 36];
-    M.innerHTML = sayBox('') + `<div class="stage" style="align-items:center;gap:24px">
+    const END = S.pathEnd === 100 ? 100 : 50, FISH = END === 100 ? [4, 13, 22, 27, 36, 48, 55, 63, 71, 79] : [4, 13, 22, 27, 36];
+    const sel = m => S.pathEnd === m || (m === 50 && END === 50) ? 'background:var(--green);color:#fff' : '';
+    M.innerHTML = sayBox('') + `<div class="row" style="font-size:24px;font-weight:800">Plansza: <button data-end="50" style="${sel(50)}">1–50</button><button data-end="100" style="${sel(100)}">1–100</button></div>
+      <div class="stage" style="align-items:center;gap:24px">
       <button id="mDad" style="min-height:160px;font-size:28px;font-weight:800">${cat('ok', 'big2')}${greyCat('big2')}<br>Gram z tatą</button>
       <button id="mCat" style="min-height:160px;font-size:28px;font-weight:800">${cat('ok', 'big2')}${whiteCat('big2')}<br>Gram z kotkiem</button></div>`;
-    say('Wyścig do pola 50! Z kim grasz?');
-    M.onclick = e => { const b = e.target.closest('button'); if (!b) return; st.mode = b.id === 'mDad' ? 'dad' : 'cat'; start(); };
+    say(`Wyścig do pola ${END}! Z kim grasz?`);
+    M.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.end) { S.pathEnd = +b.dataset.end; save(); V.path(); return; }
+      st.mode = b.id === 'mDad' ? 'dad' : 'cat'; start(); };
 
     function start() {
       Object.assign(st, {pos: [0, 0], turn: 0, roll: 0, target: null, busy: false, names: ['Ty', st.mode === 'dad' ? 'Tata' : 'Kotek']});
@@ -512,11 +540,11 @@ const V = {
     function draw(hl) {
       const sq = Array.from({length: END}, (_, i) => {
         const n = i + 1, row = Math.floor(i / 10);
-        return `<div class="sq ${FISH.includes(n) ? 'fsh' : ''} ${hl?.includes(n) ? 'hl' : ''}" data-n="${n}" style="--h:${[40, 200, 120, 330, 20][row]}">${n}${st.pos.map((p, k) => p === n ? tok(k) : '').join('')}</div>`;
+        return `<div class="sq ${FISH.includes(n) ? 'fsh' : ''} ${hl?.includes(n) ? 'hl' : ''}" data-n="${n}" style="--h:${[40, 200, 120, 330, 20, 60, 180, 270, 0, 90][row]}">${n}${st.pos.map((p, k) => p === n ? tok(k) : '').join('')}</div>`;
       }).join('');
       const auto = st.turn === 1 && st.mode === 'cat';
       M.innerHTML = sayBox('') + advLine('path') + `<div class="row score">${cat('brick')} ${st.pos[0] || 'start'} &nbsp;·&nbsp; ${other()} ${st.pos[1] || 'start'}</div>
-        <div class="board">${sq}</div>
+        <div class="board ${END === 100 ? 'b100' : ''}">${sq}</div>
         <div class="row">${st.roll ? dieHtml(st.roll) : ''}<button id="roll" class="go" ${st.target !== null || auto || st.busy ? 'disabled' : ''}>Rzuć kostką (${st.names[st.turn]})</button></div>`;
       keepSay();
     }
@@ -700,7 +728,7 @@ const V = {
 
   /* 9. Przez dziesiątkę: 8 + 5 = 8 + 2 + 3 na ramce dziesiątkowej (strategia, nie pamięć) */
   jump() {
-    T.textContent = 'Przez dziesiątkę';
+    T.textContent = 'Dodaj przez 10';
     const sk = S.skills.jump, lv = Math.min(sk.lvl, 2);
     const a = rnd([8, 6, 5][lv], 9), b = rnd(11 - a, [5, 9, 9][lv]), fill = 10 - a;
     st = {moved: 0, ans: '', hinted: false};
@@ -733,6 +761,112 @@ const V = {
     };
   },
 
+  /* 10. Odejmij przez dziesiątkę: 13 − 5 = 13 − 3 − 2 (najpierw do pełnej dziesiątki) */
+  minus() {
+    T.textContent = 'Odejmij przez 10';
+    const sk = S.skills.minus, lv = Math.min(sk.lvl, 2);
+    const a = rnd(11, [14, 14, 18][lv]), u = a - 10;
+    const b = lv === 0 ? rnd(1, u) : rnd(u + 1, Math.min(9, u + [0, 3, 9][lv]));
+    st = {out: u, inF: 10, removed: 0, ans: '', hinted: false};
+    const done = () => st.removed === b;
+    const eq = b > u ? `${a} − ${b} = ${a} − ${u} − ${b - u} = ${a - b}` : `${a} − ${b} = ${a - b}`;
+    const draw = () => {
+      const cells = Array.from({length: 10}, (_, i) => i < st.inF ? `<i class="a" data-f="${i}" role="button" aria-label="klocek w ramce"></i>` : '<i class="x"></i>').join('');
+      const outs = Array.from({length: u}, (_, i) => i < st.out ? `<i data-o="${i}" role="button" aria-label="klocek obok"></i>` : '<i class="x"></i>').join('');
+      M.innerHTML = sayBox('') + advLine('minus') + `<div class="eq">${st.won ? eq : `${a} − ${b} = ?`}</div>
+        <div class="stage" style="align-items:center;gap:28px;min-height:180px"><div class="frame">${cells}</div><div class="extra">${outs}</div></div>`
+        + (st.won ? '' : done() ? padHtml(st.ans) : `<div class="row"><button id="hint" aria-label="podpowiedź">💡</button></div>`);
+      keepSay();
+    };
+    const check = () => {
+      if (+st.ans === a - b) {
+        const up = success(sk, st.hinted, 2); logIt(`Przez 10: ${a} − ${b}${st.hinted ? ' (z podpowiedzią)' : ''}`);
+        st.won = true; draw(); happy();
+        say(`Tak! ${b > u ? `${a} odjąć ${u} to 10, odjąć jeszcze ${b - u} to ${a - b}.` : `Zostało ${a - b}.`} ${up ? 'Nowy poziom!' : ''}${why()}`);
+        won('minus', V.minus, 3200); return;
+      }
+      st.ans = ''; st.hinted = true; missed(sk); draw(); say(`Policz, ile zostało${st.out ? ' w ramce i obok' : ' w ramce'}.`);
+    };
+    say(`${a} odjąć ${b}. Zabierz ${b} ${plural(b, 'klocek', 'klocki', 'klocków')}. Najpierw te obok ramki.`); draw();
+    st.onNum = n => { if (done() && !st.won) { st.ans = String(n); check(); } };
+    M.onclick = e => {
+      if (st.won) return;
+      const o = e.target.closest('[data-o]'), f = e.target.closest('[data-f]'), btn = e.target.closest('button');
+      if ((o || f) && done()) { say(`Już zabrane ${b}. Ile zostało?`); return; }
+      if (o) { st.out--; st.removed++; }
+      else if (f) { if (st.out) { say('Najpierw zabierz klocki obok ramki.'); return; } st.inF--; st.removed++; }
+      else if (btn?.id === 'hint') { st.hinted = true; sk.hints++;
+        say(done() ? `Policz klocki, które zostały.` : b > u ? `Najpierw zabierz ${u} obok ramki. Zostanie pełna dziesiątka. Potem zabierz jeszcze ${b - u} z ramki.` : `Zabierz ${b} obok ramki.`); return; }
+      else if (btn && done()) { if (padKey(btn, st)) draw(); else if (btn.id === 'ok' && st.ans) check(); return; }
+      else return;
+      draw();
+      if (done()) say(`Zabrane ${b}. Ile zostało?`);
+      else if (o && !st.out && b > u) say(`Została pełna dziesiątka. Zabierz jeszcze ${b - st.removed} z ramki.`);
+    };
+  },
+
+  /* 11. Kocie zagadki: zadania tekstowe z obrazkiem (dodawanie, odejmowanie, porównywanie, brakujący składnik) */
+  riddle() {
+    T.textContent = 'Kocie zagadki';
+    const sk = S.skills.riddle, lv = Math.min(sk.lvl, 2), max = lv ? 20 : 10;
+    const kinds = lv < 2 ? ['addF', 'subF', 'addC', 'subC'] : ['addF', 'subF', 'addC', 'subC', 'cmp', 'miss'];
+    const k = kinds[rnd(0, kinds.length - 1)], cmax = Math.min(max, 12);
+    const P = (n, a, b, c) => plural(n, a, b, c);
+    const ryb = n => P(n, 'rybka', 'rybki', 'rybek'), rybA = n => P(n, 'rybkę', 'rybki', 'rybek'), kot = n => P(n, 'kot', 'koty', 'kotów'), kloc = n => P(n, 'klocek', 'klocki', 'klocków');
+    let a, b, ans, text, eq, pic;
+    const fishes = (n, cls = '') => Array.from({length: n}, () => cls ? `<span class="${cls}">${fishSvg()}</span>` : fishSvg()).join('');
+    const cats = (n, cls = '', o = 0) => Array.from({length: n}, (_, i) => `<span class="${cls}">${guest((i + o) % 4)}</span>`).join('');
+    if (k === 'addF') { a = rnd(1, max - 2); b = rnd(1, Math.min(9, max - a)); ans = a + b;
+      text = `W misce ${P(a, 'jest', 'są', 'jest')} ${a} ${ryb(a)}. Kotek dokłada ${b} ${rybA(b)}. Ile rybek jest teraz w misce?`; eq = `${a} + ${b} = ${ans}`;
+      pic = `${fishes(a)}<span class="grp">${fishes(b)}</span>`; }
+    else if (k === 'subF') { a = rnd(3, max); b = rnd(1, Math.min(9, a - 1)); ans = a - b;
+      text = `Kotek ma ${a} ${rybA(a)}. Zjada ${b}. Ile rybek mu zostało?`; eq = `${a} − ${b} = ${ans}`;
+      pic = `${fishes(a - b)}${fishes(b, 'gone')}`; }
+    else if (k === 'addC') { a = rnd(1, cmax - 2); b = rnd(1, Math.min(6, cmax - a)); ans = a + b;
+      text = `Na płocie ${P(a, 'siedzi', 'siedzą', 'siedzi')} ${a} ${kot(a)}. ${P(b, 'Przychodzi', 'Przychodzą', 'Przychodzi')} jeszcze ${b} ${kot(b)}. Ile kotów siedzi teraz na płocie?`; eq = `${a} + ${b} = ${ans}`;
+      pic = `${cats(a)}<span class="grp">${cats(b, '', a)}</span>`; }
+    else if (k === 'subC') { a = rnd(3, cmax); b = rnd(1, Math.min(6, a - 1)); ans = a - b;
+      text = `Na trawie ${P(a, 'bawi', 'bawią', 'bawi')} się ${a} ${kot(a)}. ${b} ${kot(b)} ${P(b, 'idzie', 'idą', 'idzie')} spać. Ile kotów dalej się bawi?`; eq = `${a} − ${b} = ${ans}`;
+      pic = `${cats(a - b)}${cats(b, 'gone', a - b)}`; }
+    else if (k === 'cmp') { a = rnd(5, Math.min(max, 15)); b = rnd(1, a - 1); ans = a - b;
+      text = `Szary kot ma ${a} ${rybA(a)}, a biały kot ma ${b}. O ile więcej rybek ma szary kot?`; eq = `${a} − ${b} = ${ans}`;
+      pic = `<div class="line">${guest(0)}${fishes(a)}</div><div class="line">${guest(1)}${fishes(b)}</div>`; }
+    else { const c = rnd(5, max); a = rnd(1, c - 1); ans = c - a; b = c;
+      text = `Kotek ma ${a} ${kloc(a)}. Chce mieć ${c}. Ile klocków mu brakuje?`; eq = `${a} + ${ans} = ${c}`;
+      pic = `${brick('var(--one)').repeat(a)}${'<span class="slot"></span>'.repeat(ans)}`; }
+    st = {ans: '', hinted: false, pic: lv < 2};
+    const draw = () => {
+      M.innerHTML = sayBox('') + advLine('riddle') + `<div class="stage" style="align-items:center;min-height:180px">${st.pic || st.won ? `<div class="pic">${pic}</div>` : `<div class="big" style="font-size:96px">❓</div>`}</div>`
+        + (st.won ? `<div class="eq">${eq}</div>` : padHtml(st.ans));
+      keepSay();
+    };
+    const check = () => {
+      if (+st.ans === ans) {
+        const up = success(sk, st.hinted, 2); logIt(`Zagadka: ${eq}${st.hinted ? ' (z podpowiedzią)' : ''}`);
+        st.won = true; draw(); happy(); say(`Tak! ${ans}. ${up ? 'Nowy poziom: trudniejsze zagadki!' : ''}${why()}`);
+        won('riddle', V.riddle, 3200); return;
+      }
+      st.ans = ''; st.hinted = true; st.pic = true; missed(sk); draw(); say('Posłuchaj jeszcze raz i popatrz na obrazek. ' + text);
+    };
+    say(text); draw();
+    st.onNum = n => { if (!st.won) { st.ans = String(n); check(); } };
+    M.onclick = e => {
+      const btn = e.target.closest('button'); if (!btn || st.won) return;
+      if (padKey(btn, st)) draw();
+      else if (btn.id === 'ok' && st.ans) check();
+      else if (btn.id === 'hint') { st.hinted = true; sk.hints++; if (!st.pic) { st.pic = true; draw(); say('Popatrz na obrazek. ' + text); } else say(text); }
+    };
+  },
+
+  warmdone() {
+    T.textContent = 'Rozgrzewka';
+    day().warm = true; logIt('Rozgrzewka: 5 zadań');
+    M.innerHTML = sayBox('', 'happy') + `<div class="stage" style="align-items:center;flex-direction:column;justify-content:center">
+      <div class="big" style="font-size:48px;text-align:center">Rozgrzewka zrobiona! ☀️</div></div>
+      <div class="row"><button class="go" data-go="home">Na mapę ➜</button></div>`;
+    say('Rozgrzewka zrobiona! Pięć różnych zadań. Brawo za wytrwałość!');
+  },
+
   skills() {
     T.textContent = 'Co umiem';
     const sk = S.skills;
@@ -740,9 +874,9 @@ const V = {
     const splitDone = [5, 6, 7, 8, 9, 10].filter(n => (sk.split.towers[n] || []).length >= n - 1).length;
     const L = ['do 20', 'do 40', 'do 60', 'do 100'];
     const rows = [
-      [`Buduję liczby ${L[sk.build.lvl]}`, sk.build.lvl + 1, 4], [`Liczę dziesiątkami ${L[sk.count.lvl]}`, sk.count.lvl + 1, 4], ['Dodaję przez dziesiątkę', sk.jump.lvl + 1, 3],
+      [`Buduję liczby ${L[sk.build.lvl]}`, sk.build.lvl + 1, 4], [`Liczę dziesiątkami ${L[sk.count.lvl]}`, sk.count.lvl + 1, 4], ['Dodaję przez dziesiątkę', sk.jump.lvl + 1, 3], ['Odejmuję przez dziesiątkę', sk.minus.lvl + 1, 3], ['Rozwiązuję zagadki', sk.riddle.lvl + 1, 3],
       ['Rozkładam liczby 5–10', splitDone, 6], ['Dzielę po równo', sk.bowls.lvl + 1, 4], ['Rysuję jak w lustrze', sk.mirror.lvl + 1, 3],
-      ['Widzę wzory', sk.beads.lvl + 1, 4], ['Kocia ścieżka do 50', Math.min(sk.path.done, 5), 5], ['Dom dla kotka', Math.min(S.adv.ch, 7), 7], ['Zadania dla taty', Math.min(sk.dad.done, 6), 6]];
+      ['Widzę wzory', sk.beads.lvl + 1, 4], [`Kocia ścieżka do ${S.pathEnd === 100 ? 100 : 50}`, Math.min(sk.path.done, 5), 5], ['Dom dla kotka', Math.min(S.adv.ch, 7), 7], ['Zadania dla taty', Math.min(sk.dad.done, 6), 6]];
     M.innerHTML = sayBox('', 'happy') + (S.stars ? `<div class="skill"><b>Zbudowane domy</b><span class="stars">${'⭐'.repeat(Math.min(S.stars, 12))}${S.stars > 12 ? ' ' + S.stars : ''}</span></div>` : '') + `<div class="skills">${rows.map(([l, k, m]) => `<div class="skill"><b>${l}</b>${meter(k, m)}</div>`).join('')}</div>`;
     say('Zobacz, co już umiesz! Każdy zielony klocek to nowa umiejętność.');
   },
@@ -774,7 +908,7 @@ const V = {
       <h2>Ostatnie dni</h2><ul>${recent}</ul>
       <h2>Ustawienia</h2>
       <div class="row" style="justify-content:flex-start">Limit dzienny:
-        ${[10, 15, 20, 30].map(m => `<button class="small" data-lim="${m}" style="${S.limit === m ? 'background:var(--green);color:#fff' : ''}">${m} min</button>`).join('')}
+        ${[0, 10, 15, 20, 30].map(m => `<button class="small" data-lim="${m}" style="${S.limit === m ? 'background:var(--green);color:#fff' : ''}">${m ? m + ' min' : 'bez limitu'}</button>`).join('')}
         <button class="small" id="voice">Głos kotka: ${S.voice ? 'wł.' : 'wył.'}</button></div>
       <p style="font-size:16px">Mikrofon: ${mic.hidden ? (micErr ? 'nie działa. Na iPadzie włącz Siri (Ustawienia → Siri) i Dyktowanie (Ustawienia → Ogólne → Klawiatura). Gdy gra jest otwierana z ikony na ekranie głównym, iPad czasem blokuje mikrofon – wtedy otwórz ją w Safari.' : 'niedostępny w tej przeglądarce') : 'dostępny (przycisk 🎤)'}. Dane zostają tylko na tym urządzeniu. Bez reklam, bez kont.</p>
       <div class="row" style="justify-content:flex-start"><button class="small" id="wipe">${st.wipe ? 'Na pewno? Dotknij jeszcze raz' : 'Wyzeruj postęp'}</button></div></div>`;
@@ -790,7 +924,7 @@ const V = {
   }
 };
 
-const LVLS = [['build', 'Budowanie liczb', 4], ['count', 'Liczenie dziesiątkami', 4], ['jump', 'Przez dziesiątkę', 3], ['bowls', 'Miski', 4], ['mirror', 'Lustro', 3], ['beads', 'Wzory', 4]];
+const LVLS = [['build', 'Budowanie liczb', 4], ['count', 'Liczenie dziesiątkami', 4], ['jump', 'Dodawanie przez 10', 3], ['minus', 'Odejmowanie przez 10', 3], ['riddle', 'Zagadki', 3], ['bowls', 'Miski', 4], ['mirror', 'Lustro', 3], ['beads', 'Wzory', 4]];
 const MISSIONS = ['Zbuduj z Lego wieżę z 10 klocków i drugą z 7. Ile razem?', 'Policz łapki wszystkich kotów i ludzi w domu.', 'Podziel 12 chrupek dla 3 pluszowych kotów po równo.',
   'Znajdź w domu 5 rzeczy w kształcie koła i 5 prostokątów.', 'Zrób z klocków wzór: czerwony, niebieski, czerwony, niebieski… co dalej?', 'Narysuj kota, który jest symetryczny: lewa strona taka jak prawa.',
   'Policz schody w domu albo na klatce. Ile to dziesiątek?', 'Zagrajcie w prawdziwą planszówkę z kostką i liczcie pola na głos.', 'Zrób z koralików albo makaronu bransoletkę we wzór.'];
