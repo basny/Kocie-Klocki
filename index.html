@@ -121,10 +121,17 @@ button.die.spin{transform:rotate(18deg)}
 .bowl .fish{width:40px;height:33px}
 .bowl [data-u][disabled]{visibility:hidden}
 .pile{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:640px;margin:0 auto;min-height:72px;background:var(--panel);border-radius:26px;padding:10px 16px;box-shadow:0 5px 0 var(--line)}
-.mirror{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:min(100%,460px);margin:0 auto;position:relative}
-.mirror:after{content:"";position:absolute;left:50%;top:-8px;bottom:-8px;width:4px;margin-left:-2px;background:var(--pick);border-radius:2px}
+.mirror{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:4px;width:min(100%,460px);margin:0 auto;position:relative}
+.mirror svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .cell{aspect-ratio:1;border-radius:8px;background:var(--c,#0000000d);border:2px solid #0000001a}
-.cell.r{cursor:pointer}.cell.bad{border:3px dashed var(--one)}
+.cell.r{cursor:pointer;background:var(--c,#fff)}.cell.bad{border:4px dashed var(--ink)}
+#chip{min-height:64px;padding:4px 14px;font-size:20px;font-weight:800;line-height:1.1;white-space:nowrap}#chip[hidden]{display:none}
+#chip .dots{display:flex;gap:5px;justify-content:center;margin-top:5px;min-height:12px}#chip i{width:12px;height:12px;border-radius:50%;background:#0002}#chip i.on{background:var(--green)}
+#levels{position:fixed;inset:0;z-index:20;background:#2b1d0e99;display:flex;align-items:center;justify-content:center;padding:16px}
+#levels .box{background:var(--bg);border-radius:30px;padding:18px;width:min(100%,560px);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px}
+#levels h2{margin:0;font-size:28px;line-height:1.1}#levels p{margin:0;font-size:18px}
+#levels button{min-height:56px;display:flex;align-items:center;gap:14px;text-align:left;font-size:21px;font-weight:700}#levels button b{font-size:28px;min-width:22px}
+#levels button.on{background:var(--green);color:#fff}#levels button.shut{justify-content:center}
 .colors button{width:70px;height:70px;border-radius:50%;padding:0;background:var(--c)}
 .colors button.sel{outline:5px solid var(--ink);outline-offset:3px}
 .colors button.go{width:auto;border-radius:22px;padding:8px 18px;background:var(--green)}
@@ -182,7 +189,7 @@ body[data-bg]:not([data-bg=""]) .stage{background:color-mix(in srgb,var(--panel)
 </style>
 </head>
 <body>
-<div id="app"><header><button id="home" aria-label="Start">🏠</button><h1 id="title">Kocie klocki</h1><button id="mic" aria-label="Mów" hidden>🎤</button><button id="speak" aria-label="Powtórz">🔊</button></header><div id="heard"></div><main id="main"></main></div>
+<div id="app"><header><button id="home" aria-label="Start">🏠</button><h1 id="title">Kocie klocki</h1><button id="chip" hidden></button><button id="mic" aria-label="Mów" hidden>🎤</button><button id="speak" aria-label="Powtórz">🔊</button></header><div id="heard"></div><main id="main"></main></div>
 <script>
 {
 /* ================= stan ================= */
@@ -196,7 +203,7 @@ const blank = () => ({
 let S;
 const load = raw => { const b = blank(), d = raw || {}; const sk = Object.assign(b.skills, d.skills); for (const k in b.skills) sk[k] = Object.assign(blank().skills[k], sk[k]); return Object.assign(b, d, {skills: sk, adv: Object.assign(b.adv, d.adv)}); };
 try { const raw = JSON.parse(localStorage.getItem(KEY) || '{}'); S = load(raw); if ((raw.v || 0) < 2) S.limit = 0; /* 20.12: limit czasu domyślnie wyłączony */ } catch { S = blank(); }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} window.claude?.hot?.snapshot?.(() => ({S})); };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} window.claude?.hot?.snapshot?.(() => ({S})); chip(); };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const day = () => (S.days[today()] ??= {sec: 0, log: []});
 const logIt = t => { day().log.push(t); save(); };
@@ -229,6 +236,17 @@ const hold = (el, ms, fn, tap) => {
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pickN = sk => { const [a, b] = RANGES[sk.lvl]; return rnd(a, b); };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/* Kocie lustro: poziomy (n = bok planszy, k = liczba kolorów, ax = możliwe osie: v pionowa, h pozioma, d i a ukośne) */
+const MIRROR = [{n: 6, k: 1, ax: 'v', name: '1 kolor'}, {n: 6, k: 2, ax: 'v', name: '2 kolory'}, {n: 6, k: 3, ax: 'v', name: '3 kolory'}, {n: 6, k: 3, ax: 'h', name: 'lustro leży'},
+  {n: 8, k: 4, ax: 'vh', name: 'duża plansza, 4 kolory'}, {n: 5, k: 3, ax: 'd', name: 'lustro na ukos'}, {n: 6, k: 5, ax: 'da', name: 'na ukos, 5 kolorów'}];
+/* twin: pole po drugiej stronie osi, mine: czy pole rysuje Emi, line: oś w układzie 100×100 */
+const SLANT = 'Uwaga, lustro stoi na ukos! Narysuj odbicie na białych kratkach.';
+const AXES = {
+  v: {twin: (r, c, n) => [r, n - 1 - c], mine: (r, c, n) => c >= n / 2, line: 'M50 -2V102', text: 'To jest lustro. Narysuj po prawej to samo, co po lewej, jak w lustrze.'},
+  h: {twin: (r, c, n) => [n - 1 - r, c], mine: (r, c, n) => r >= n / 2, line: 'M-2 50H102', text: 'Teraz lustro leży, jak woda w jeziorze. Narysuj na dole odbicie tego, co jest na górze.'},
+  d: {twin: (r, c) => [c, r], mine: (r, c) => c < r, line: 'M-2 -2L102 102', text: SLANT},
+  a: {twin: (r, c, n) => [n - 1 - c, n - 1 - r], mine: (r, c, n) => r + c > n - 1, line: 'M102 -2L-2 102', text: SLANT},
+};
 /* Kocie miski: dla każdego poziomu [liczba kotów, najmniej, najwięcej rybek na kota]; ostatnie 5 zadań się nie powtarza */
 const BOWLS = [[[2, 2, 5], [3, 2, 4]], [[2, 3, 7], [3, 2, 5], [4, 2, 4]], [[2, 5, 8], [3, 3, 6], [4, 3, 5]], [[2, 6, 9], [3, 4, 8], [4, 3, 6]]];
 const pickBowls = sk => {
@@ -361,7 +379,7 @@ const CHAPTERS = [
   {game: 'count', goal: 3, part: 'Fundament', text: 'Kotek Klocek nie ma domu. Zbudujmy mu dom! Najpierw policzmy klocki w magazynie.'},
   {game: 'build', goal: 3, part: 'Ściany', text: 'Teraz ściany! Zbuduj liczby z planu budowy.'},
   {game: 'split', goal: 4, part: 'Dach', text: 'Dach ma dwa kolory. Rozłóż wieże na dwie części.'},
-  {game: 'mirror', goal: 2, part: 'Okna', text: 'Okna muszą być takie same z lewej i z prawej. Pomóż je narysować.'},
+  {game: 'mirror', goal: 2, part: 'Okna', text: 'Okna muszą być jak odbite w lustrze. Pomóż je narysować.'},
   {game: 'beads', goal: 3, part: 'Płot', text: 'Płot z koralików we wzór. Jaki koralik będzie dalej?'},
   {game: 'bowls', goal: 2, part: 'Drzwi', text: 'Przyszli goście i są głodni. Podziel rybki po równo, a oni zrobią drzwi.'},
   {game: 'path', goal: 1, part: 'Ścieżka', text: 'Ostatnia rzecz: ścieżka do domu. Zagraj w wyścig po planszy!'},
@@ -431,6 +449,7 @@ let view = 'home', st = {};
 function go(v, arg) {
   if (v !== 'parent' && v !== 'tired' && tired()) v = 'tired';
   if (v === 'home') { S.adv.on = false; warm = null; }
+  document.getElementById('levels')?.remove();
   view = v; st = {}; M.onclick = null; document.body.dataset.bg = (v === 'place' ? arg : BG[v]) || ''; document.getElementById('heard').textContent = ''; V[v](arg); save();
 }
 const BG = {build: 'budowa', count: 'budowa', jump: 'budowa', minus: 'budowa', riddle: 'kuchnia', warmdone: 'park', split: 'budowa', dad: 'budowa', place: 'budowa', path: 'park', bowls: 'kuchnia', mirror: 'pracownia', beads: 'pracownia', adventure: 'park', skills: 'park'};
@@ -720,33 +739,36 @@ const V = {
     };
   },
 
-  /* 6. Kocie lustro: symetria */
+  /* 6. Kocie lustro: symetria. Emi rysuje odbicie po drugiej stronie osi; pola na osi ukośnej są już dane. */
   mirror() {
     T.textContent = 'Kocie lustro';
-    const sk = S.skills.mirror, R = 6, pal = ['#e63946', '#1e6fd9', '#ffb703'].slice(0, sk.lvl + 1);
-    const left = Array.from({length: R}, () => Array.from({length: 3}, () => Math.random() < .45 ? rnd(1, pal.length) : 0));
-    if (left.flat().every(x => !x)) left[2][2] = 1;
-    st = {left, right: Array.from({length: R}, () => [0, 0, 0]), col: 1, bad: []};
+    const sk = S.skills.mirror, {n, k, ax} = MIRROR[Math.min(sk.lvl, MIRROR.length - 1)], axis = ax[rnd(0, ax.length - 1)];
+    const pal = ['#e63946', '#1e6fd9', '#ffb703', '#2a9d4b', '#8e44ad'].slice(0, k), NAMES = ['czerwony', 'niebieski', 'żółty', 'zielony', 'fioletowy'];
+    const {twin, mine, line, text} = AXES[axis];
+    const all = Array.from({length: n * n}, (_, i) => i), at = i => [Math.floor(i / n), i % n];
+    const own = i => mine(...at(i), n), twinOf = i => { const [r, c] = twin(...at(i), n); return r * n + c; };
+    const cells = all.map(i => !own(i) && Math.random() < .5 ? rnd(1, k) : 0);
+    /* każdy kolor choć raz po stronie wzoru (nie tylko na osi) */
+    shuffle(all.filter(i => !own(i) && twinOf(i) !== i)).slice(0, Math.max(k, 3)).forEach((i, x) => { cells[i] = x % k + 1; });
+    st = {cells, col: 1, bad: [], missed: false, won: false};
     const draw = () => {
-      let cells = '';
-      for (let r = 0; r < R; r++) for (let c = 0; c < 6; c++) {
-        const v = c < 3 ? st.left[r][c] : st.right[r][c - 3];
-        cells += `<div class="cell ${c >= 3 ? 'r' : ''} ${st.bad.includes(r * 6 + c) ? 'bad' : ''}" ${c >= 3 ? `data-r="${r}" data-c="${c - 3}" role="button"` : ''} style="--c:${v ? pal[v - 1] : '#0000000d'}"></div>`;
-      }
-      M.innerHTML = sayBox('') + advLine('mirror') + `<div class="stage" style="align-items:center;flex-direction:column"><div class="mirror">${cells}</div></div>
-        <div class="row colors">${pal.length > 1 ? pal.map((c, i) => `<button data-col="${i + 1}" style="--c:${c}" class="${st.col === i + 1 ? 'sel' : ''}" aria-label="kolor ${i + 1}"></button>`).join('') : ''}<button class="go" id="check">Gotowe ✓</button></div>`;
+      const grid = all.map(i => `<div class="cell ${own(i) ? 'r' : ''} ${st.bad.includes(i) ? 'bad' : ''}" ${own(i) ? `data-i="${i}" role="button"` : ''} ${st.cells[i] ? `style="--c:${pal[st.cells[i] - 1]}"` : ''}></div>`).join('');
+      M.innerHTML = sayBox('') + advLine('mirror') + `<div class="stage" style="align-items:center;flex-direction:column"><div class="mirror" data-axis="${axis}" style="--n:${n}">${grid}<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${line}" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="${line}" stroke="#ff8c1a" stroke-width="1.4" stroke-linecap="round"/></svg></div></div>
+        <div class="row colors">${k > 1 ? pal.map((c, i) => `<button data-col="${i + 1}" style="--c:${c}" class="${st.col === i + 1 ? 'sel' : ''}" aria-label="${NAMES[i]}"></button>`).join('') : ''}<button class="go" id="check">Gotowe ✓</button></div>`;
       keepSay();
     };
-    say('To jest lustro. Narysuj po prawej to samo, co po lewej, jak w lustrze.'); draw();
+    say(text); draw();
     M.onclick = e => {
-      const c = e.target.closest('[data-r]'), b = e.target.closest('button');
-      if (c) { const r = +c.dataset.r, k = +c.dataset.c; st.right[r][k] = st.right[r][k] === st.col ? 0 : st.col; st.bad = []; draw(); }
+      if (st.won) return;
+      const c = e.target.closest('[data-i]'), b = e.target.closest('button');
+      if (c) { const i = +c.dataset.i; st.cells[i] = st.cells[i] === st.col ? 0 : st.col; st.bad = []; draw(); }
       else if (b?.dataset.col) { st.col = +b.dataset.col; draw(); }
       else if (b?.id === 'check') {
-        st.bad = [];
-        for (let r = 0; r < R; r++) for (let k = 0; k < 3; k++) if (st.right[r][k] !== st.left[r][2 - k]) st.bad.push(r * 6 + 3 + k);
-        if (!st.bad.length) { const up = success(sk, false, 2); logIt('Lustro: symetria'); draw(); happy(up ? 'Nowy poziom!' : 'Jak w lustrze!'); say(`Jak w lustrze! ${up ? 'Nowy poziom: więcej kolorów!' : ''}${why()}`); won('mirror', V.mirror, 2600); }
-        else { missed(sk); draw(); say(`Prawie! Sprawdź ${st.bad.length === 1 ? 'zaznaczoną kratkę' : 'zaznaczone kratki'}. Kratka przy lustrze odbija kratkę przy lustrze.`); }
+        st.bad = all.filter(i => own(i) && st.cells[i] !== st.cells[twinOf(i)]);
+        if (!st.bad.length) { st.won = true; const up = success(sk, false, MIRROR.length - 1); logIt('Lustro: symetria'); draw(); happy(up ? 'Nowy poziom!' : 'Jak w lustrze!'); say(`Jak w lustrze! ${up ? `Nowy poziom: ${MIRROR[sk.lvl].name}!` : ''}${why()}`); won('mirror', V.mirror, 2600); }
+        else { /* jedno zadanie = najwyżej jedna pomyłka, bo na dużej planszy łatwo o drobiazg */
+          if (!st.missed) { st.missed = true; missed(sk); }
+          draw(); say(`Prawie! Sprawdź ${st.bad.length === 1 ? 'zaznaczoną kratkę' : 'zaznaczone kratki'}. ${'da'.includes(axis) ? 'Przechyl głowę tak, żeby lustro stało prosto.' : 'Kratka przy lustrze odbija kratkę przy lustrze.'}`); }
       }
     };
   },
@@ -988,7 +1010,7 @@ const V = {
     const L = ['do 20', 'do 40', 'do 60', 'do 100'];
     const rows = [
       [`Buduję liczby ${L[sk.build.lvl]}`, sk.build.lvl + 1, 4], [`Liczę dziesiątkami ${L[sk.count.lvl]}`, sk.count.lvl + 1, 4], ['Dodaję przez dziesiątkę', sk.jump.lvl + 1, 3], ['Odejmuję przez dziesiątkę', sk.minus.lvl + 1, 3], ['Rozwiązuję zagadki', sk.riddle.lvl + 1, 3],
-      ['Rozkładam liczby 5–10', splitDone, 6], ['Dzielę po równo', sk.bowls.lvl + 1, 4], ['Rysuję jak w lustrze', sk.mirror.lvl + 1, 3],
+      ['Rozkładam liczby 5–10', splitDone, 6], ['Dzielę po równo', sk.bowls.lvl + 1, 4], ['Rysuję jak w lustrze', sk.mirror.lvl + 1, MIRROR.length],
       ['Widzę wzory', sk.beads.lvl + 1, 4], [`Kocia ścieżka do ${S.pathEnd === 100 ? 100 : 50}`, Math.min(sk.path.done, 5), 5], ['Dom dla kotka', Math.min(S.adv.ch, 7), 7], ['Zadania dla taty', Math.min(sk.dad.done, 6), 6]];
     M.innerHTML = sayBox('', 'happy') + (S.stars ? `<div class="skill"><b>Zbudowane domy</b><span class="stars">${'⭐'.repeat(Math.min(S.stars, 12))}${S.stars > 12 ? ' ' + S.stars : ''}</span></div>` : '') + `<div class="skills">${rows.map(([l, k, m]) => `<div class="skill"><b>${l}</b>${meter(k, m)}</div>`).join('')}</div>`;
     say('Zobacz, co już umiesz! Każdy zielony klocek to nowa umiejętność.');
@@ -1015,8 +1037,8 @@ const V = {
       <h2>Pytanie do rozmowy</h2><p>${question()}</p>
       <h2>Misja w świecie</h2><p>${mission()}</p>
       <h2>Gdzie były podpowiedzi</h2><p>Budowanie: ${sk.build.hints}, liczenie: ${sk.count.hints}, miski: ${sk.bowls.hints}, wzory: ${sk.beads.hints}, pomyłki na ścieżce: ${sk.path.miss}.</p>
-      <h2>Poziomy</h2><p style="margin:0">Same rosną po 3 dobrych z rzędu i spadają po 2 pomyłkach. Możesz je zmienić ręcznie.</p>
-      ${LVLS.map(([k, l, m]) => `<div class="lvl"><span>${l}: ${sk[k].lvl + 1}/${m}</span><button class="small" data-lv="${k}" data-d="-1" aria-label="niżej">−</button><button class="small" data-lv="${k}" data-d="1" aria-label="wyżej">+</button></div>`).join('')}
+      <h2>Poziomy</h2><p style="margin:0">Same rosną po 3 dobrych z rzędu i spadają po 2 pomyłkach. Możesz je zmienić tutaj albo w samej grze: dotknij „Poziom” u góry ekranu.</p>
+      ${LVLS.map(([k, l, m, d]) => `<div class="lvl"><span>${l}: ${sk[k].lvl + 1}/${m} <small>(${d[sk[k].lvl]})</small></span><button class="small" data-lv="${k}" data-d="-1" aria-label="niżej">−</button><button class="small" data-lv="${k}" data-d="1" aria-label="wyżej">+</button></div>`).join('')}
       <p>Przygoda: ${Math.min(S.adv.ch, 7)}/7 rozdziałów, zbudowane domy: ${S.stars || 0}.</p>
       <h2>Ostatnie dni</h2><ul>${recent}</ul>
       <h2>Ustawienia</h2>
@@ -1037,7 +1059,34 @@ const V = {
   }
 };
 
-const LVLS = [['build', 'Budowanie liczb', 4], ['count', 'Liczenie dziesiątkami', 4], ['jump', 'Dodawanie przez 10', 3], ['minus', 'Odejmowanie przez 10', 3], ['riddle', 'Zagadki', 3], ['bowls', 'Miski', 4], ['mirror', 'Lustro', 3], ['beads', 'Wzory', 4]];
+const LVL_RANGE = RANGES.map(([a, b]) => `liczby od ${a} do ${b}`);
+/* gry z poziomami: [klucz, nazwa, liczba poziomów, opisy poziomów] */
+const LVLS = [['build', 'Budowanie liczb', LVL_RANGE], ['count', 'Liczenie dziesiątkami', LVL_RANGE],
+  ['jump', 'Dodawanie przez 10', ['np. 9 + 3', 'np. 7 + 6', 'np. 5 + 8']], ['minus', 'Odejmowanie przez 10', ['np. 14 − 3', 'np. 13 − 5', 'np. 15 − 8']],
+  ['riddle', 'Zagadki', ['liczby do 10', 'liczby do 20', 'też „o ile więcej” i „ile brakuje”']],
+  ['bowls', 'Miski', ['2–3 koty, do 12 rybek', '2–4 koty, do 16 rybek', '2–4 koty, do 20 rybek', '2–4 koty, do 24 rybek']],
+  ['mirror', 'Lustro', MIRROR.map(x => x.name)], ['beads', 'Wzory', ['wzór 🔴🔵', 'też 🔴🔴🔵', 'też 🔴🔵🟢', 'też 🔴🔴🔵🔵']]].map(([k, l, d]) => [k, l, d.length, d]);
+/* poziom widoczny w nagłówku gry: numer i kropki do awansu; dotknięcie otwiera wybór poziomu */
+function chip() {
+  const el = document.getElementById('chip'), g = LVLS.find(x => x[0] === view);
+  el.hidden = !g; if (!g) return;
+  const sk = S.skills[view], top = sk.lvl >= g[2] - 1;
+  el.innerHTML = `Poziom ${sk.lvl + 1}<span class="dots">${top ? '⭐' : [0, 1, 2].map(i => `<i class="${i < sk.streak ? 'on' : ''}"></i>`).join('')}</span>`;
+  el.setAttribute('aria-label', `Poziom ${sk.lvl + 1} z ${g[2]}. Zmień poziom`);
+}
+function pickLevel() {
+  const g = LVLS.find(x => x[0] === view); if (!g || document.getElementById('levels')) return;
+  const sk = S.skills[view], el = document.createElement('div'); el.id = 'levels';
+  el.innerHTML = `<div class="box" role="dialog" aria-label="Wybór poziomu"><h2>${T.textContent}: wybierz poziom</h2><p>3 dobre z rzędu bez podpowiedzi: wyżej. 2 pomyłki z rzędu: niżej.</p>
+    ${g[3].map((d, i) => `<button data-pick="${i}" class="${i === sk.lvl ? 'on' : ''}"><b>${i + 1}</b>${d}</button>`).join('')}<button class="shut">Wróć do gry</button></div>`;
+  el.onclick = e => {
+    const b = e.target.closest('button'); if (!b && e.target !== el) return;
+    el.remove(); if (!b?.dataset.pick || +b.dataset.pick === sk.lvl) return;
+    sk.lvl = +b.dataset.pick; sk.streak = 0; sk.fails = 0; go(view);
+  };
+  document.body.append(el);
+}
+document.getElementById('chip').onclick = pickLevel;
 const MISSIONS = ['Zbuduj z Lego wieżę z 10 klocków i drugą z 7. Ile razem?', 'Policz łapki wszystkich kotów i ludzi w domu.', 'Podziel 12 chrupek dla 3 pluszowych kotów po równo.',
   'Znajdź w domu 5 rzeczy w kształcie koła i 5 prostokątów.', 'Zrób z klocków wzór: czerwony, niebieski, czerwony, niebieski… co dalej?', 'Narysuj kota, który jest symetryczny: lewa strona taka jak prawa.',
   'Policz schody w domu albo na klatce. Ile to dziesiątek?', 'Zagrajcie w prawdziwą planszówkę z kostką i liczcie pola na głos.', 'Zrób z koralików albo makaronu bransoletkę we wzór.'];
