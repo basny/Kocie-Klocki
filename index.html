@@ -37,7 +37,8 @@ main>*{flex-shrink:0}
 .kot{object-fit:contain}.big2{width:100px;height:100px}
 .score{font-size:22px;font-weight:800}.score .kot{width:48px;height:48px}
 .say .words{flex:1}#hintText{font-size:21px;margin-top:4px;padding:2px 12px;border-left:6px solid var(--pick);cursor:pointer}#hintText[hidden]{display:none}
-.answer.wrong{outline:4px dashed var(--soft);outline-offset:-4px;color:var(--soft);animation:sway .5s}
+.answer.wrong,.box.wrong{outline:4px dashed var(--soft);outline-offset:-4px;color:var(--soft);animation:sway .5s}
+.nudge{outline:4px solid var(--pick);outline-offset:-4px;animation:sway .5s}
 @keyframes sway{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
 .hlT .tower,.hlS .loose,.split.hl,.string .hl,.bowl.hl{outline:4px dashed var(--pick);outline-offset:5px;border-radius:8px}.string span{display:flex}
 .frame i.hl,.extra i.hl{outline:4px solid var(--pick);outline-offset:-2px}
@@ -166,7 +167,9 @@ button.die.spin{transform:rotate(18deg)}
 body[data-bg]:not([data-bg=""]){background:var(--bg) var(--img) center/cover no-repeat}
 body[data-bg=budowa]{--img:url(img/tlo-budowa.webp)}body[data-bg=park]{--img:url(img/tlo-park.webp)}body[data-bg=kuchnia]{--img:url(img/tlo-kuchnia.webp)}body[data-bg=pracownia]{--img:url(img/tlo-pracownia.webp)}
 body[data-bg]:not([data-bg=""]) .stage{background:color-mix(in srgb,var(--panel) 72%,transparent)}
-.eq{font-size:52px;font-weight:800;text-align:center;line-height:1.1}
+.eq{font-size:52px;font-weight:800;text-align:center;line-height:1.1;background:#fffbe9;color:#2b1d0e;border-radius:22px;padding:4px 26px;width:fit-content;max-width:100%;margin:0 auto}
+main>.eq:last-child{overflow:hidden}
+#onward{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:15;min-width:104px;min-height:84px;font-size:40px;font-weight:800;animation:pop .25s}
 .frame{display:grid;grid-template-columns:repeat(5,var(--dot,64px));gap:6px;background:#fff8;border:4px solid var(--ink);border-radius:14px;padding:8px}
 .frame i,.extra i{width:var(--dot,64px);height:var(--dot,64px);border-radius:50%;display:block}
 .frame i{background:#0000000d}.frame i.a{background:var(--ten)}.frame i.b{background:var(--one)}
@@ -211,7 +214,7 @@ body[data-bg]:not([data-bg=""]) .stage{background:color-mix(in srgb,var(--panel)
 <script>
 {
 /* ================= stan ================= */
-const KEY = 'kocie-klocki-v1';
+const KEY = 'kocie-klocki-v1', WERSJA = '8 (22.12.2026)'; /* WERSJA: podnieś przy każdej publikacji */
 const blank = () => ({
   skills: {build: {lvl: 0, streak: 0, done: 0, hints: 0}, count: {lvl: 0, streak: 0, done: 0, hints: 0}, split: {done: 0, towers: {}}, dad: {done: 0},
     path: {done: 0, miss: 0}, bowls: {lvl: 0, streak: 0, done: 0, hints: 0}, mirror: {lvl: 0, streak: 0, done: 0}, beads: {lvl: 0, streak: 0, done: 0, hints: 0},
@@ -223,6 +226,8 @@ let S;
 const TOP = {build: 3, count: 3, bowls: 3, mirror: 6, beads: 3, jump: 3, minus: 3, riddle: 3};
 const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 const num = (x, a = 0, b = 1e9) => Number.isFinite(x) ? Math.min(b, Math.max(a, Math.trunc(x))) : a;
+/* niedokończona rozgrzewka: 5 gier i ile z nich już zrobione */
+const okWarm = w => Array.isArray(w?.list) && w.list.length === 5 && w.list.every(k => k === 'split' || k in TOP) && Number.isInteger(w.i) && w.i >= 0 && w.i <= 5;
 /* wczytanie zapisu (z pamięci albo z kopii): każda wartość sprawdzona, żeby zły zapis nie zablokował gry.
    won[p] = samodzielne sukcesy na poziomie p (klocek w „Co umiem” od 3); recent = ostatnie zadania, 1 = z pomyłką */
 const load = raw => {
@@ -242,9 +247,9 @@ const load = raw => {
   for (const n of [5, 6, 7, 8, 9, 10]) if (Array.isArray(tw[n])) b.skills.split.towers[n] = [...new Set(tw[n])].filter(i => Number.isInteger(i) && i > 0 && i < n);
   const a = obj(d.adv); b.adv = {ch: num(a.ch, 0, 7), prog: num(a.prog, 0, 9), on: false, ...(a.star ? {star: true} : {})};
   for (const [k, v] of Object.entries(obj(d.days))) if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(k))
-    b.days[k] = {sec: num(obj(v).sec), log: Array.isArray(obj(v).log) ? v.log.map(String) : [], ...(obj(v).warm ? {warm: true} : {}), ...(obj(v).how ? {how: {g: String(obj(v.how).g || ''), a: String(obj(v.how).a || '')}} : {})};
+    b.days[k] = {sec: num(obj(v).sec), log: Array.isArray(obj(v).log) ? v.log.map(String) : [], ...(obj(v).warm ? {warm: true} : {}), ...(okWarm(obj(v).run) ? {run: {list: [...v.run.list], i: v.run.i}} : {}), ...(obj(v).how ? {how: {g: String(obj(v.how).g || ''), a: String(obj(v.how).a || '')}} : {})};
   b.limit = d.v >= 2 && [10, 15, 20, 30].includes(d.limit) ? d.limit : 0; /* 20.12: limit czasu domyślnie wyłączony */
-  b.pathEnd = d.pathEnd === 100 ? 100 : 50; b.voice = d.voice !== false; b.sfx = d.sfx !== false; b.stars = num(d.stars);
+  b.pathEnd = d.pathEnd === 100 ? 100 : 50; b.voice = d.voice !== false; b.sfx = d.sfx !== false; b.stars = num(d.stars); if (num(d.copied)) b.copied = num(d.copied, 0, 1e15);
   return b;
 };
 try { S = load(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = load({}); }
@@ -263,7 +268,7 @@ const settle = sk => { if (sk.recent.filter(Boolean).length < 3 || !sk.lvl) retu
 const setLvl = (sk, lvl) => { sk.lvl = lvl; sk.streak = 0; sk.recent = []; };
 const success = (sk, hinted, max = RANGES.length - 1) => {
   sk.done++;
-  if (st.miss) { settle(sk); return false; }
+  if (st.miss) return false; /* poziom spada dopiero przy następnym zadaniu, nie razem z nagrodą */
   sk.recent = [...sk.recent, 0].slice(-5);
   if (hinted) return false;
   sk.won[sk.lvl] = (sk.won[sk.lvl] || 0) + 1; sk.streak++;
@@ -272,19 +277,20 @@ const success = (sk, hinted, max = RANGES.length - 1) => {
 };
 /* jedno zadanie = najwyżej jedna pomyłka */
 const missed = sk => { if (st.miss) return; st.miss = true; sk.streak = 0; sk.recent = [...sk.recent, 1].slice(-5); save(); };
-/* „Jak to policzyłaś?” (styl japoński): raz dziennie, po 3. sukcesie; gra czeka na „Dalej”. Każda odpowiedź jest dobra. */
+/* „Jak to policzyłaś?” (styl japoński): raz dziennie, po 3. sukcesie; gra czeka na „Dalej”. Każda odpowiedź jest dobra.
+   Zużywa się dopiero po wyborze; bez wyboru kotek zapyta znowu po 3 kolejnych sukcesach. */
 const HOW = ['count', 'jump', 'minus', 'riddle'];
 let wins = 0;
 const howDue = kind => HOW.includes(kind) && ++wins >= 3 && !day().how;
 function askHow(kind, next) {
-  const how = day().how = {g: GAMES[kind][1], a: ''}; save();
+  const how = {g: GAMES[kind][1], a: ''}; wins = 0;
   const opts = [['po jednym', `<span class="mini">${singles(3)}</span>`], kind === 'count' ? ['wieżami', `<span class="mini">${tower()}${tower()}</span>`] : ['przez 10', `<span class="mini">${tower()}${singles(3)}</span>`], ['inaczej', '<span style="font-size:44px">💭</span>']];
   M.insertAdjacentHTML('beforeend', `<div class="row how">${opts.map(([l, pic]) => `<button data-how="${l}">${pic}${l}</button>`).join('')}<button class="go" id="howNext">Dalej ➜</button></div>`);
   ask('Jak to policzyłaś? Pokaż i opowiedz.');
   M.querySelector('.how').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'howNext') { next(); return; }
-    how.a = b.dataset.how; save();
+    how.a = b.dataset.how; day().how = how; save();
     M.querySelectorAll('[data-how]').forEach(x => x.classList.toggle('sel', x === b)); say(`${how.a[0].toUpperCase()}${how.a.slice(1)}! Opowiedz, jak.`);
   };
 }
@@ -342,18 +348,28 @@ const loadSpis = () => spisP ||= fetch('glos/spis.json').then(r => { if (!r.ok) 
 /* paczka z pamięci iPada albo z sieci; raz pobrana działa bez internetu */
 const pack = i => packs[i] ||= (async () => {
   const url = 'glos/' + spis.paczki[i]; let c = null;
-  try { c = await caches.open(GLOS); const x = await c.match(url); if (x) return await x.blob(); } catch {}
-  const r = await fetch(url); if (!r.ok) throw 0;
-  if (c) try { await c.put(url, r.clone()); } catch {}
+  try { c = await caches.open(GLOS); const x = await c.match(url); if (x) { kept.add(i); return await x.blob(); } } catch {}
+  const r = await fetch(url, {signal: AbortSignal.timeout?.(60000)}); if (!r.ok) throw 0; /* sieć, która wisi, nie może zablokować następnych prób */
+  if (c) try { await c.put(url, r.clone()); kept.add(i); } catch {}
   return r.blob();
-})().catch(() => { delete packs[i]; return null; });
-let gotPacks = 0;
-async function loadVoice() {
-  if (!S.voice || !await loadSpis() || gotPacks) return;
-  for (let i = 0; i < spis.paczki.length; i++) { if (!S.voice) { gotPacks = 0; return; } if (await pack(i)) gotPacks++; }
-  if (gotPacks < spis.paczki.length) { gotPacks = 0; return; }
+})().then(b => { got.add(i); voiceInfo(); return b; }).catch(() => { delete packs[i]; return null; });
+/* got = paczki gotowe do grania, kept = zapisane na iPadzie. Po awarii sieci próbujemy znowu co 30 s i zaraz po powrocie internetu. */
+const got = new Set(), kept = new Set();
+let loading = null, voiceTm = 0;
+const voiceDone = () => !!spis && got.size === spis.paczki.length;
+const loadVoice = () => loading ||= fetchVoice().catch(() => {}).then(() => { loading = null; clearTimeout(voiceTm); if (S.voice && !voiceDone()) voiceTm = setTimeout(loadVoice, 30000); voiceInfo(); });
+async function fetchVoice() {
+  if (!S.voice || voiceDone() || !await loadSpis()) return;
+  let bad = 0;
+  for (let i = 0; i < spis.paczki.length; i++) { if (!S.voice || bad > 2) return; if (!got.has(i) && !await pack(i)) bad++; }
+  if (bad) return;
   try { const c = await caches.open(GLOS); for (const k of await c.keys()) if (!spis.paczki.some(p => k.url.endsWith('/' + p))) await c.delete(k); } catch {}
 }
+addEventListener('online', () => loadVoice());
+/* stan pobierania w panelu rodzica */
+const voiceText = () => !S.voice ? 'Głos wyłączony.' : !voiceDone() ? `Głos: pobrane ${got.size} z ${spis?.paczki.length ?? '?'} części (całość ok. 35 MB). ${loading ? 'Pobieram…' : 'Spróbuję znowu za chwilę.'}`
+  : `Głos: komplet${kept.size === got.size ? ', działa bez internetu' : ', ale nie zmieścił się w pamięci urządzenia i bez internetu może milczeć'}.`;
+function voiceInfo() { const el = document.getElementById('voiceInfo'); if (!el) return; el.textContent = voiceText(); document.getElementById('voiceGet').hidden = !S.voice || voiceDone(); }
 /* tekst -> lista nagrań */
 function clips(t) {
   const N = spis.nagrania, has = k => !!N[k], out = [];
@@ -469,7 +485,7 @@ const CMDS = [
   [/podpowied|pom[oó][cż]|nie wiem/, () => clickId('hint')],
   [/gotowe|sprawd[zź]|koniec/, () => clickId('ok') || clickId('check')],
   [/rzu[ćc]|kostk/, () => clickId('roll')],
-  [/dalej|nast[eę]pn|inn[aey]/, () => clickId('next')],
+  [/dalej|nast[eę]pn|inn[aey]/, () => clickId('onward') || clickId('howNext') || clickId('next')],
   [/wie[zż]/, () => clickId('addT')],
   [/klock|klocek/, () => clickId('addS')],
 ];
@@ -503,18 +519,41 @@ const mic = document.getElementById('mic');
 let dict = null, micErr = '';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SR) mic.hidden = false;
+/* Słuchanie trwa najwyżej 7 s: po 6 s prosimy o wynik, po 7 s przycisk gaśnie, nawet gdy iPad milczy.
+   Kończy je też drugie dotknięcie 🎤 albo dotknięcie czegokolwiek innego. me = bieżące słuchanie, spóźnione zdarzenia starszych pomijamy. */
+let ear = null;
+function listen(stop, kill) { unlisten(ear); hush(true); return ear = {stop, kill, got: false, tm: 0}; }
+function lit(me) {
+  if (ear !== me) return;
+  hush(true); mic.classList.add('on'); clearTimeout(me.tm);
+  me.tm = setTimeout(() => { me.tm = setTimeout(() => unlisten(me, true), 1000); try { me.stop(); } catch {} }, 6000);
+}
+/* lost: Emi czekała na odpowiedź, więc gdy nic nie usłyszano, kotek to mówi */
+function unlisten(me, lost) {
+  if (!me || ear !== me) return;
+  ear = null; clearTimeout(me.tm); mic.classList.remove('on'); hush(false);
+  try { me.kill(); } catch {}
+  if (lost && !me.got) say('Nie rozumiem. Powiedz liczbę albo dotknij ekranu.');
+}
+function gotText(me, text) { if (ear !== me || me.got) return; me.got = true; clearTimeout(me.tm); me.tm = setTimeout(() => unlisten(me), 1000); heard(text); }
+document.addEventListener('pointerdown', e => { if (ear && !e.target.closest?.('#mic')) unlisten(ear); }, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) unlisten(ear); });
 mic.onclick = () => {
-  hush(true);
-  if (dict) { dict.start().catch(() => {}); return; }
+  if (ear && mic.classList.contains('on')) { unlisten(ear); return; }
+  if (dict) { const me = listen(() => dict.stop?.(), () => dict.stop?.()); dict.start().catch(() => unlisten(me, true)); return; }
   if (!SR) return;
   try {
-    const rec = new SR(); rec.lang = 'pl-PL'; rec.interimResults = false; rec.maxAlternatives = 3;
-    rec.onstart = () => mic.classList.add('on');
-    rec.onend = () => { hush(false); mic.classList.remove('on'); };
-    rec.onerror = e => { hush(false); mic.classList.remove('on'); if (/not-allowed|service-not-allowed|audio-capture/.test(e.error)) { mic.hidden = true; micErr = e.error; say('Mikrofon nie działa. Dotykaj ekranu.'); } };
-    rec.onresult = e => { const alts = [...e.results[0]].map(a => a.transcript); heard(alts.find(a => parseNum(a) !== null && st.onNum) || alts[0]); };
+    const rec = new SR(), me = listen(() => rec.stop(), () => rec.abort()); rec.lang = 'pl-PL'; rec.interimResults = false; rec.maxAlternatives = 3;
+    rec.onstart = () => lit(me);
+    rec.onend = () => unlisten(me, true);
+    rec.onerror = e => {
+      if (ear !== me) return;
+      const off = /not-allowed|service-not-allowed|audio-capture/.test(e.error); unlisten(me, !off);
+      if (off) { mic.hidden = true; micErr = e.error; say('Mikrofon nie działa. Dotykaj ekranu.'); }
+    };
+    rec.onresult = e => { const alts = [...e.results[0]].map(a => a.transcript); gotText(me, alts.find(a => parseNum(a) !== null && st.onNum) || alts[0]); };
     rec.start();
-  } catch { hush(false); mic.hidden = true; micErr = 'start'; }
+  } catch { unlisten(ear); mic.hidden = true; micErr = 'start'; }
 };
 
 /* ================= rysunki ================= */
@@ -565,9 +604,12 @@ function help(draw, steps, sk) {
 const count = (a, b) => Array.from({length: Math.abs(b - a) + 1}, (_, i) => a + (b < a ? -i : i)).join(', ');
 
 /* klawiatura liczbowa (wspólna); głos tylko wpisuje liczbę, zatwierdza Emi przyciskiem ✓ */
-const padHtml = s => `<div class="row"><button id="hint" aria-label="podpowiedź">💡</button><div class="answer ${s.wrong ? 'wrong' : ''}">${s.wrong || s.ans || '?'}</div><button id="del" aria-label="wymaż">⌫</button><button class="go" id="ok" aria-label="sprawdź">✓</button></div>
+/* boxed: cyfrę widać już w okienku działania, więc nie powtarzamy jej nad klawiaturą */
+const padHtml = (s, boxed) => `<div class="row"><button id="hint" aria-label="podpowiedź">💡</button>${boxed ? '' : `<div class="answer ${s.wrong ? 'wrong' : ''}">${s.wrong || s.ans || '?'}</div>`}<button id="del" aria-label="wymaż">⌫</button><button class="go" id="ok" aria-label="sprawdź">✓</button></div>
   <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => `<button data-d="${d}">${d}</button>`).join('')}</div>`;
-const padKey = (b, s) => { if (b.dataset.d || b.id === 'del') s.wrong = ''; if (b.dataset.d) { if (s.ans.length < 2) s.ans += b.dataset.d; return true; } if (b.id === 'del') { s.ans = s.ans.slice(0, -1); return true; } return false; };
+const padKey = (b, s) => { if (b.dataset.d || b.id === 'del') s.wrong = ''; if (b.dataset.d) { if (s.ans.length < 2) s.ans += b.dataset.d; return true; } if (b.id === 'del') { s.ans = s.ans.slice(0, -1); return true; } if (b.id === 'ok' && !s.ans) nudge(); return false; };
+/* ✓ bez liczby: pokaż, gdzie ją wpisać */
+function nudge() { const el = M.querySelector('.box.now, .answer'); if (!el) return; el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); setTimeout(() => el.classList.remove('nudge'), 900); }
 
 /* ================= przygoda ================= */
 const CHAPTERS = [
@@ -584,7 +626,8 @@ const houseSvg = c => c > 0 ? `<img class="house" src="${IMG('dom-' + Math.min(c
 /* rozgrzewka dnia: 5 krótkich zadań z różnych gier (powtórki mieszane) */
 let warm = null;
 const WARM = ['count', 'build', 'jump', 'minus', 'riddle', 'beads', 'split', 'mirror'];
-function startWarm() { warm = {list: shuffle([...WARM]).slice(0, 5), i: 0}; const first = warm.list[0]; go(first); }
+/* postęp zostaje w dniu (run), więc po wyjściu albo zamknięciu gry Emi kończy tę samą rozgrzewkę */
+function startWarm() { const d = day(); warm = d.run ||= {list: shuffle([...WARM]).slice(0, 5), i: 0}; go(warm.i < 5 ? warm.list[warm.i] : 'warmdone'); }
 /* kolejne domy są odrobinę dłuższe */
 const goal = ch => ch.goal + (S.stars ? 1 : 0);
 /* każda gra po sukcesie woła won(rodzaj, następnaRunda). Postęp zapisuje się od razu.
@@ -592,13 +635,18 @@ const goal = ch => ch.goal + (S.stars ? 1 : 0);
 let visit = 0, pend = null;
 function won(kind, nextRound, delay = 3500) { /* karta ok. 1,5 s, potem 2 s widać wynik i zapis */
   const a = S.adv, ch = CHAPTERS[a.ch], at = visit, round = st;
-  if (warm && warm.list[warm.i] === kind) { warm.i++; pend = () => { if (warm.i >= warm.list.length) { warm = null; go('warmdone'); } else go(warm.list[warm.i]); }; }
+  if (warm && warm.list[warm.i] === kind) { warm.i++; save(); pend = () => { if (warm.i >= warm.list.length) { warm = null; go('warmdone'); } else go(warm.list[warm.i]); }; }
   else if (!warm && a.on && ch && ch.game === kind) { a.prog++; if (a.prog >= goal(ch)) { a.ch++; a.prog = 0; pend = () => go('adventure', true); } save(); }
   const move = pend, how = howDue(kind);
-  const next = () => { if (visit !== at) return; if (move) move(); else if (st === round) nextRound(); };
-  after(delay, () => { if (how && visit === at && st === round) askHow(kind, next); else next(); });
+  const next = () => { if (visit !== at) return; if (move) move(); else if (nextRound && st === round) { const sk = S.skills[kind]; if (sk.recent) { settle(sk); save(); } nextRound(); } };
+  /* ➜ po 1,6 s (gdy znika karta nagrody) dla tych, którzy nie chcą czekać; bez dotknięcia gra idzie dalej sama */
+  let done = false;
+  const end = () => { if (done) return; done = true; if (visit !== at) return; offward(); if (how && st === round) askHow(kind, next); else next(); };
+  if ((move || nextRound) && delay > 1600) setTimeout(() => { if (done || visit !== at || st !== round) return;
+    offward(); const b = document.createElement('button'); b.id = 'onward'; b.className = 'go'; b.textContent = '➜'; b.setAttribute('aria-label', 'Dalej'); b.onclick = end; document.body.append(b); }, 1600);
+  after(delay, end);
 }
-
+const offward = () => document.getElementById('onward')?.remove();
 
 /* ================= miasteczko (menu) ================= */
 const GAMES = {
@@ -642,19 +690,23 @@ const UNDO = KEY + '-przed';
 const undoCopy = () => { try { const u = JSON.parse(localStorage.getItem(UNDO)); return u?.S ? u : null; } catch { return null; } };
 /* przed wczytaniem kopii i wyzerowaniem: obecny postęp zostaje pod przyciskiem „Przywróć” */
 const replaceS = next => { try { localStorage.setItem(UNDO, JSON.stringify({saved: Date.now(), S})); } catch { return false; } S = next; save(); return true; };
+const copyText = () => { if (!S.copied) return '<b>Nie ma jeszcze kopii.</b>'; const d = Math.floor((Date.now() - S.copied) / 864e5), t = `Ostatnia kopia: ${when(S.copied)}.`; return d >= 14 ? `<b>${t} Czas na nową.</b>` : t; };
+/* prośba o trwałą pamięć; null = nie wiadomo */
+let kept4ever = null;
+const keepForever = async () => { try { kept4ever = await navigator.storage.persisted() || await navigator.storage.persist(); } catch {} };
 const when = t => new Date(t).toLocaleString('pl-PL', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'});
-const readCopy = text => { const d = JSON.parse(text); if (d?.app !== 'kocie-klocki' || !d.S?.skills) throw new Error('to nie kopia'); return {saved: Number.isFinite(d.saved) ? d.saved : null, S: load(d.S)}; };
+const readCopy = text => { const d = JSON.parse(text); if (d?.app !== 'kocie-klocki' || !d.S?.skills) throw new Error('to nie kopia'); return {saved: Number.isFinite(d.saved) ? d.saved : null, S: Object.assign(load(d.S), num(d.saved) ? {copied: num(d.saved, 0, 1e15)} : {})}; };
 async function saveCopy() {
-  const text = JSON.stringify({app: 'kocie-klocki', saved: Date.now(), S}), name = `kocie-klocki-${today()}`;
+  const now = Date.now(), done = () => { S.copied = now; save(); }, text = JSON.stringify({app: 'kocie-klocki', saved: now, S}), name = `kocie-klocki-${today()}`;
   /* iPad: arkusz udostępniania („Zachowaj w Plikach”); gdzie indziej zwykłe pobranie */
   if (navigator.maxTouchPoints > 0 && navigator.canShare) for (const [ext, type] of [['json', 'application/json'], ['txt', 'text/plain']]) {
     const files = [new File([text], `${name}.${ext}`, {type})];
     if (!navigator.canShare({files})) continue;
-    try { await navigator.share({files}); return 'Kopia przekazana. Sprawdź, czy jest tam, gdzie ją zapisano.'; }
+    try { await navigator.share({files}); done(); return 'Kopia przekazana. Sprawdź, czy jest tam, gdzie ją zapisano.'; }
     catch (e) { if (e.name === 'AbortError') return 'Kopia nie została zapisana.'; }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: 'application/json'})); a.download = `${name}.json`;
-  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); done();
   return 'Kopia powinna być w pobranych plikach.';
 }
 
@@ -666,7 +718,7 @@ function go(v, arg) {
   if (v !== 'parent' && v !== 'tired' && tired()) v = 'tired';
   if (v === 'home') { S.adv.on = false; warm = null; }
   visit++; pend = null; stopTalk(); task = hint = ''; mood = 'ok'; if (S.skills[v]?.recent) { settle(S.skills[v]); }
-  document.getElementById('levels')?.remove(); document.getElementById('cele')?.remove();
+  document.getElementById('levels')?.remove(); document.getElementById('cele')?.remove(); offward();
   view = v; st = {}; M.onclick = null; document.body.dataset.bg = (v === 'place' ? arg : BG[v]) || ''; document.getElementById('heard').textContent = ''; V[v](arg); save();
 }
 const BG = {build: 'budowa', count: 'budowa', jump: 'budowa', minus: 'budowa', riddle: 'kuchnia', warmdone: 'park', split: 'budowa', dad: 'budowa', place: 'budowa', path: 'park', bowls: 'kuchnia', mirror: 'pracownia', beads: 'pracownia', adventure: 'park', skills: 'park'};
@@ -689,7 +741,7 @@ function tens(plus) {
     : lv === 3 ? `Ile to jest ${a} ${word} ${b}?` : lv === 0 && !plus ? `Zabrane ${b}. Ile zostało?` : `${plus ? 'Pełna dziesiątka i jeszcze' : 'Zostało 10. Zabierz jeszcze'} ${p2}. Ile ${plus ? 'razem' : 'zostanie'}?`;
   const eqHtml = () => {
     if (st.won) return !plus && lv === 0 && ![...st.gone].some(x => x[0] === 'o') ? `${a} − ${b} = 10 − ${b} + ${p1} = ${res}` : `${a} ${op} ${b} = ${a} ${op} ${p1} ${op} ${p2} = ${res}`;
-    if (lv === 2) { const box = (i, v) => `<span class="box ${st.k === i ? 'now' : ''}">${st.k > i ? v : st.k === i && st.ans || '&nbsp;'}</span>`; return `${a} ${op} ${b} = ${a} ${op} ${box(0, p1)} ${op} ${box(1, p2)} = ${box(2, res)}`; }
+    if (lv === 2) { const box = (i, v) => `<span class="box ${st.k === i ? 'now' : ''} ${st.k === i && st.wrong ? 'wrong' : ''}">${st.k > i ? v : st.k === i && (st.wrong || st.ans) || '&nbsp;'}</span>`; return `${a} ${op} ${b} = ${a} ${op} ${box(0, p1)} ${op} ${box(1, p2)} = ${box(2, res)}`; }
     return `${a} ${op} ${b} = ?${lv === 1 && st.k > 0 ? `<small>${a} ${op} ${p1} = 10</small>` : ''}`;
   };
   const picture = () => {
@@ -710,7 +762,7 @@ function tens(plus) {
   const draw = () => {
     const pic = !(st.won && lv) && (lv < 2 || st.hl > 1);
     M.innerHTML = sayBox('') + advLine(key) + (pic ? `<div class="eq">${eqHtml()}</div><div class="stage" style="align-items:center;gap:28px;min-height:180px">${picture()}</div>` : `<div class="stage" style="align-items:center;min-height:180px"><div class="eq">${eqHtml()}</div></div>`)
-      + (st.won ? '' : st.k < 0 ? '<div class="row"><button id="hint" aria-label="podpowiedź">💡</button></div>' : padHtml(st));
+      + (st.won ? '' : st.k < 0 ? '<div class="row"><button id="hint" aria-label="podpowiedź">💡</button></div>' : padHtml(st, lv === 2));
     keepSay();
   };
   const step = k => { st.k = k; st.ans = st.wrong = ''; st.hl = 0; ask(question()); draw(); };
@@ -759,7 +811,7 @@ const V = {
   home() {
     T.textContent = 'Kocie miasteczko';
     M.innerHTML = sayBox('Cześć! Dokąd idziemy?') + `<div class="mapwrap">${mapSvg()}</div>
-      <div class="row" style="justify-content:space-between"><button class="go" id="warm" style="font-size:24px;font-weight:800">☀️ Rozgrzewka${day().warm ? ' ✓' : ''}</button><button class="small" id="lock" aria-label="Dla rodzica">🔒</button></div>`;
+      <div class="row" style="justify-content:space-between"><button class="go" id="warm" style="font-size:24px;font-weight:800">☀️ ${day().run?.i ? `Dokończ ${day().run.i}/5` : `Rozgrzewka${day().warm ? ' ✓' : ''}`}</button><button class="small" id="lock" aria-label="Dla rodzica">🔒</button></div>`;
     document.getElementById('warm').onclick = () => startWarm();
     ask('Cześć! Dokąd idziemy? Dotknij miejsca na mapie.' + (mic.hidden ? '' : ' Możesz też do mnie mówić.'));
     /* rodzic: przytrzymaj kłódkę 2 sekundy */
@@ -879,7 +931,7 @@ const V = {
       if (!found.has(i)) {
         found.add(i); sk.towers[n] = [...found]; sk.done++; logIt(`Rozkład ${n} = ${i} + ${n - i}`);
         say(found.size === n - 1 ? `${n} to ${i} i ${n - i}. Wow! Masz wszystkie sposoby na ${n}!` : `${n} to ${i} i ${n - i}. Nowy sposób! Znajdziesz inny?`);
-        draw(); happy(found.size === n - 1 ? 'Wszystkie!' : 'Nowy sposób!', `${n} = ${i} + ${n - i}`); won('split', () => {}, 1800);
+        draw(); happy(found.size === n - 1 ? 'Wszystkie!' : 'Nowy sposób!', `${n} = ${i} + ${n - i}`); won('split', null, 1800);
       } else { sfx('brick'); say(`${i} i ${n - i}. Ten już masz. A może inaczej?`); draw(); }
     };
     st.onNum = x => cut(x);
@@ -1006,7 +1058,7 @@ const V = {
         const w = st.names[st.turn]; S.skills.path.done++; logIt(`Kocia ścieżka: na mecie ${w}`);
         draw(); if (w === 'Ty') happy('Brawo!', 'W domu!'); ask(`${w === 'Ty' ? 'Twój kotek jest w domu! Brawo!' : w + ' jest w domu! Zagramy jeszcze raz?'}`);
         M.querySelector('#roll').outerHTML = '<button id="again" class="go">Jeszcze raz</button>';
-        won('path', () => {}); return;
+        won('path', null); return;
       }
       const msg = fish ? '' : `Pole ${land}.`;
       if (st.turn === 1) st.rounds++;
@@ -1269,7 +1321,7 @@ const V = {
 
   warmdone() {
     T.textContent = 'Rozgrzewka';
-    day().warm = true; logIt('Rozgrzewka: 5 zadań');
+    warm = null; delete day().run; day().warm = true; logIt('Rozgrzewka: 5 zadań');
     M.innerHTML = sayBox('', 'happy') + `<div class="stage" style="align-items:center;flex-direction:column;justify-content:center">
       <div class="big" style="font-size:48px;text-align:center">Rozgrzewka zrobiona! ☀️</div></div>
       <div class="row"><button class="go" data-go="home">Na mapę ➜</button></div>`;
@@ -1320,6 +1372,7 @@ const V = {
       <h2>Ostatnie dni</h2><ul>${recent}</ul>
       <h2>Kopia postępu</h2>
       <p style="margin:0">Postęp jest tylko na tym iPadzie i osobny dla ikony na ekranie głównym i dla Safari. Zapisz kopię np. w Plikach.</p>
+      <p style="margin:0">${copyText()}${kept4ever === true ? ' Urządzenie obiecało nie usuwać postępu samo.' : kept4ever === false ? ' Urządzenie może usunąć postęp, gdy zabraknie miejsca, więc kopia jest ważna.' : ''}</p>
       ${st.msg ? `<p role="status"><b>${st.msg}</b></p>` : ''}
       ${st.copy ? `<p><b>Wczytać kopię${st.copy.saved ? ` z ${when(st.copy.saved)}` : ''}?</b> Zastąpi obecny postęp.</p><div class="row" style="justify-content:flex-start"><button class="small go" id="copyYes">Wczytaj</button><button class="small" id="copyNo">Anuluj</button></div>`
         : `<div class="row" style="justify-content:flex-start"><button class="small" id="copySave">Zapisz kopię</button><button class="small" id="copyLoad">Wczytaj kopię</button>${undo ? `<button class="small" id="copyUndo">Przywróć postęp z ${when(undo.saved)}</button>` : ''}</div>`}
@@ -1329,12 +1382,16 @@ const V = {
         ${[0, 10, 15, 20, 30].map(m => `<button class="small" data-lim="${m}" style="${S.limit === m ? 'background:var(--green);color:#fff' : ''}">${m ? m + ' min' : 'bez limitu'}</button>`).join('')}
         <button class="small" id="voice">Głos kotka: ${S.voice ? 'wł.' : 'wył.'}</button>
         <button class="small" id="sfx">Dźwięki: ${S.sfx ? 'wł.' : 'wył.'}</button></div>
-      <p style="font-size:16px">Mikrofon: ${mic.hidden ? (micErr ? 'nie działa. Na iPadzie włącz Siri (Ustawienia → Siri) i Dyktowanie (Ustawienia → Ogólne → Klawiatura). Gdy gra jest otwierana z ikony na ekranie głównym, iPad czasem blokuje mikrofon. Wtedy odpowiadajcie dotykiem.' : 'niedostępny w tej przeglądarce') : 'dostępny (przycisk 🎤)'}. Głos kotka jest syntetyczny (nagrania z Microsoft Azure)${gotPacks && gotPacks === spis?.paczki.length ? ' i działa bez internetu' : S.voice ? '. Nagrania jeszcze się pobierają (ok. 35 MB)' : ''}. Dane zostają tylko na tym urządzeniu. Bez reklam, bez kont.</p>
+      <p style="font-size:16px">Mikrofon: ${mic.hidden ? (micErr ? 'nie działa. Na iPadzie włącz Siri (Ustawienia → Siri) i Dyktowanie (Ustawienia → Ogólne → Klawiatura). Gdy gra jest otwierana z ikony na ekranie głównym, iPad czasem blokuje mikrofon. Wtedy odpowiadajcie dotykiem.' : 'niedostępny w tej przeglądarce') : 'dostępny (przycisk 🎤)'}. Głos kotka jest syntetyczny (nagrania z Microsoft Azure).</p>
+      <div class="row" style="justify-content:flex-start;font-size:16px"><span id="voiceInfo" role="status">${voiceText()}</span><button class="small" id="voiceGet" ${!S.voice || voiceDone() ? 'hidden' : ''}>Pobierz teraz</button></div>
+      <p style="font-size:16px"><b>Prywatność:</b> postęp zostaje tylko na tym urządzeniu. Bez kont, reklam i śledzenia. Gra pobiera czcionkę z serwera Google. Mowę po dotknięciu 🎤 rozpoznaje system urządzenia (na iPadzie Apple) i może w tym celu wysłać dźwięk na swój serwer. Gra niczego nie nagrywa.</p>
+      <p style="font-size:16px">Wersja gry: ${WERSJA}</p>
       <div class="row" style="justify-content:flex-start"><button class="small" id="wipe">${st.wipe ? 'Na pewno? Dotknij jeszcze raz' : 'Wyzeruj postęp'}</button></div></div>`;
     M.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.lim) S.limit = +b.dataset.lim;
       else if (b.id === 'voice') { S.voice = !S.voice; if (S.voice) { loadVoice(); speak('Cześć!'); } else stopTalk(); }
+      else if (b.id === 'voiceGet') { loadVoice(); voiceInfo(); return; }
       else if (b.id === 'sfx') { S.sfx = !S.sfx; sfx('win'); }
       else if (b.dataset.lv) { const k = sk[b.dataset.lv], m = LVLS.find(x => x[0] === b.dataset.lv)[2]; setLvl(k, Math.max(0, Math.min(m - 1, k.lvl + +b.dataset.d))); }
       else if (b.id === 'wipe') { if (!st.wipe) { st.wipe = true; V.parent(); return; } const keep = {limit: S.limit, voice: S.voice, sfx: S.sfx, days: S.days}; st = {msg: replaceS(Object.assign(load({}), keep)) ? 'Postęp wyzerowany. Poprzedni można przywrócić.' : 'Nie udało się zachować kopii, więc nic nie wyzerowano.'}; }
@@ -1399,10 +1456,10 @@ M.addEventListener('click', e => { if (e.target.closest('#hintText')) speak(hint
 /* możliwości platformy Claude, gdy aplikacja działa jako artefakt */
 (async () => {
   try { dict = await window.claude?.use?.('dictation'); } catch {}
-  if (dict) { mic.hidden = false; dict.onFinal(({text}) => heard(text)); dict.onState(({state}) => { hush(state === 'listening'); mic.classList.toggle('on', state === 'listening'); }); }
+  if (dict) { mic.hidden = false; dict.onFinal(({text}) => gotText(ear, text)); dict.onState(({state}) => { if (state === 'listening') lit(ear); else if (ear && mic.classList.contains('on')) { const me = ear; mic.classList.remove('on'); clearTimeout(me.tm); me.tm = setTimeout(() => unlisten(me, true), 1000); } }); /* wynik bywa tuż po końcu */ }
 })();
 
-setTimeout(loadVoice, 1500);
+setTimeout(loadVoice, 1500); if (/^https:|localhost/.test(location.href)) keepForever();
 /* tryb offline: zapamiętaj grę i grafiki (tylko jako strona, nie w artefakcie) */
 try { if ('serviceWorker' in navigator && /^https:|localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
 
