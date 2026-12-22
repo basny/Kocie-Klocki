@@ -115,7 +115,7 @@ button.die.spin{transform:rotate(18deg)}
 .die i{border-radius:50%;background:#2b1d0e;visibility:hidden}.die i.v{visibility:visible}
 .bowls{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:flex-end}
 .bowl{display:flex;flex-direction:column;align-items:center;gap:6px}
-.bowl button{min-width:160px;min-height:130px;border-radius:0 0 70px 70px;background:#f2b880;border:4px solid #8a5a2b;display:flex;flex-wrap:wrap-reverse;align-content:flex-start;justify-content:center;gap:4px;padding:10px}
+.bowl button:not(.small){width:160px;min-height:130px;border-radius:0 0 70px 70px;background:#f2b880;border:4px solid #8a5a2b;display:flex;flex-wrap:wrap-reverse;align-content:flex-start;justify-content:center;gap:4px;padding:10px}
 .bowl .c{width:90px;height:110px}
 .fish{width:54px;height:44px;object-fit:contain}
 .bowl .fish{width:40px;height:33px}
@@ -222,6 +222,13 @@ const hold = (el, ms, fn, tap) => {
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pickN = sk => { const [a, b] = RANGES[sk.lvl]; return rnd(a, b); };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/* Kocie miski: dla każdego poziomu [liczba kotów, najmniej, najwięcej rybek na kota]; ostatnie 5 zadań się nie powtarza */
+const BOWLS = [[[2, 2, 5], [3, 2, 4]], [[2, 3, 7], [3, 2, 5], [4, 2, 4]], [[2, 5, 8], [3, 3, 6], [4, 3, 5]], [[2, 6, 9], [3, 4, 8], [4, 3, 6]]];
+const pickBowls = sk => {
+  const all = BOWLS[sk.lvl].flatMap(([k, a, b]) => Array.from({length: b - a + 1}, (_, i) => [k, a + i]));
+  const last = sk.last || [], free = all.filter(x => !last.includes(x.join('x'))), x = free[rnd(0, free.length - 1)];
+  sk.last = [...last, x.join('x')].slice(-5); save(); return x;
+};
 const plural = (n, one, few, many) => n === 1 ? one : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? few : many;
 
 /* ================= mowa: kotek mówi ================= */
@@ -667,14 +674,14 @@ const V = {
   bowls() {
     T.textContent = 'Kocie miski';
     const sk = S.skills.bowls;
-    const K = Math.min(4, [2, 2, 3, 3][sk.lvl] + (sk.lvl ? rnd(0, 1) : 0)), per = rnd(2, [3, 4, 5, 5][sk.lvl]);
+    const [K, per] = pickBowls(sk), cats = shuffle([0, 1, 2, 3]);
     st = {K, per, b: Array(K).fill(0), pile: K * per, ask: false, ans: '', hinted: false};
     const colors = ['#f4a03a', '#9aa3ad', '#fff', '#6b4f3a'];
     const draw = () => {
       M.innerHTML = sayBox('') + advLine('bowls') + (st.ask
-        ? `<div class="stage"><div class="bowls">${st.b.map((x, i) => `<div class="bowl">${guest(i, 'c')}<button disabled style="opacity:1">${fishSvg().repeat(x)}</button></div>`).join('')}</div></div>` + (st.won ? `<div class="eq">${K * per} = ${Array(K).fill(per).join(' + ')}</div>` : padHtml(st.ans))
+        ? `<div class="stage"><div class="bowls">${st.b.map((x, i) => `<div class="bowl">${guest(cats[i], 'c')}<button disabled style="opacity:1">${fishSvg().repeat(x)}</button></div>`).join('')}</div></div>` + (st.won ? `<div class="eq">${K * per} = ${Array(K).fill(per).join(' + ')}</div>` : padHtml(st.ans))
         : `<div class="pile">${fishSvg().repeat(st.pile)}</div>
-           <div class="stage"><div class="bowls">${st.b.map((x, i) => `<div class="bowl">${guest(i, 'c')}<button data-b="${i}" aria-label="miska ${i + 1}">${fishSvg().repeat(x)}</button><button class="small" data-u="${i}" ${x ? '' : 'disabled'} aria-label="zabierz rybkę">↩</button></div>`).join('')}</div></div>
+           <div class="stage"><div class="bowls">${st.b.map((x, i) => `<div class="bowl">${guest(cats[i], 'c')}<button data-b="${i}" aria-label="miska ${i + 1}">${fishSvg().repeat(x)}</button><button class="small" data-u="${i}" ${x ? '' : 'disabled'} aria-label="zabierz rybkę">↩</button></div>`).join('')}</div></div>
            <div class="row"><button id="hint" aria-label="podpowiedź">💡</button></div>`);
       keepSay();
     };
