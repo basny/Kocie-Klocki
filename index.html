@@ -326,26 +326,103 @@ const plural = (n, one, few, many) => n === 1 ? one : (n % 10 >= 2 && n % 10 <= 
 
 /* ================= mowa: kotek mówi ================= */
 /* task = treść zadania: zostaje w dymku i to ją powtarza 🔊; hint = ostatnia wskazówka lub reakcja, w osobnym dymku pod spodem; mood = mina kotka */
-let task = '', hint = '', mood = 'ok', plVoice = null, tts = null;
-const loadVoices = () => { try { plVoice = speechSynthesis.getVoices().find(v => v.lang?.toLowerCase().startsWith('pl')) || null; } catch {} };
-try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch {}
+let task = '', hint = '', mood = 'ok';
 /* nowe zadanie albo pytanie */
 function ask(t) { task = t; hint = ''; mood = 'ok'; keepSay(); speak(t); }
 /* wskazówka lub reakcja: nie zastępuje zadania */
 function say(t) { if (!task) return ask(t); hint = t; keepSay(); speak(t); }
-function speak(t) {
-  if (!S.voice) return;
-  if (!plVoice && tts) { tts.speak(t, {language: 'pl', rate: .95}).catch(() => {}); return; }
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'pl-PL'; if (plVoice) u.voice = plVoice; u.rate = .92; speechSynthesis.speak(u); } catch {}
-}
 
-/* iOS odtwarza mowę dopiero po pierwszym dotknięciu: wtedy powtórz ostatnie zdanie, jeśli nic nowego nie zabrzmiało */
-document.addEventListener('pointerdown', () => setTimeout(() => { try { if (!speechSynthesis.speaking) speak(task); } catch {} }, 350), {once: true, capture: true});
+/* Głos kotka to gotowe nagrania (głos syntetyczny Jelly z Azure): app/glos/spis.json mówi, gdzie w paczkach mp3 leży które zdanie.
+   Zdania, którego nie ma w całości, szuka się w kawałkach (po : , „niż”), a na końcu jako wstęp + liczba. Bez nagrania kotek milczy, głosu iPada nie używamy.
+   Lista zdań i narzędzia do nagrywania: narzedzia/glos. Po zmianie tekstu w grze trzeba nagrać brakujące zdania. */
+const GLOS = 'kocie-glos';
+let spis = null, spisP = null, packs = {}, talkNo = 0, talkSrc = [], talkEnd = 0, talkWait = 0, said = Promise.resolve(null);
+const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+const loadSpis = () => spisP ||= fetch('glos/spis.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(x => spis = x).catch(() => { spisP = null; return null; });
+/* paczka z pamięci iPada albo z sieci; raz pobrana działa bez internetu */
+const pack = i => packs[i] ||= (async () => {
+  const url = 'glos/' + spis.paczki[i]; let c = null;
+  try { c = await caches.open(GLOS); const x = await c.match(url); if (x) return await x.blob(); } catch {}
+  const r = await fetch(url); if (!r.ok) throw 0;
+  if (c) try { await c.put(url, r.clone()); } catch {}
+  return r.blob();
+})().catch(() => { delete packs[i]; return null; });
+let gotPacks = 0;
+async function loadVoice() {
+  if (!S.voice || !await loadSpis() || gotPacks) return;
+  for (let i = 0; i < spis.paczki.length; i++) { if (!S.voice) { gotPacks = 0; return; } if (await pack(i)) gotPacks++; }
+  if (gotPacks < spis.paczki.length) { gotPacks = 0; return; }
+  try { const c = await caches.open(GLOS); for (const k of await c.keys()) if (!spis.paczki.some(p => k.url.endsWith('/' + p))) await c.delete(k); } catch {}
+}
+/* tekst -> lista nagrań */
+function clips(t) {
+  const N = spis.nagrania, has = k => !!N[k], out = [];
+  const num = x => { const m = /^(.*?) ?(\d+)([.!?,])$/.exec(x); if (!m || (m[1] && !has(m[1]))) return null;
+    const n = [m[2] + m[3], m[2] + '.'].find(has); return n ? [...(m[1] ? [m[1]] : []), n] : null; };
+  for (const z of t.replace(/([.!?…]) +/g, '$1\n').split('\n').map(x => x.trim()).filter(Boolean)) {
+    if (has(z)) { out.push(z); continue; }
+    const w = z.replace(/([:,]| niż) +/g, '$1\n').split('\n'), got = [];
+    for (let i = 0; i < w.length;) {
+      let j = w.length; while (j > i && !has(w.slice(i, j).join(' '))) j--;
+      if (j > i) { got.push(w.slice(i, j).join(' ')); i = j; continue; }
+      const n = num(w[i]); if (!n) { got.length = 0; console.warn('Brak nagrania:', z); break; }
+      got.push(...n); i++;
+    }
+    out.push(...got);
+  }
+  return out;
+}
+function stopTalk() { talkNo++; talkEnd = talkWait = 0; talkSrc.forEach(x => { try { x.stop(); } catch {} }); talkSrc = []; }
+const talking = () => Date.now() < Math.max(talkEnd, talkWait);
+/* zrób coś najwcześniej za ms, ale nie przerywaj kotkowi w pół zdania */
+const after = (ms, f) => setTimeout(function wait() { if (talking()) setTimeout(wait, 100); else f(); }, ms);
+/* said: kiedy zabrzmi każde nagranie i kiedy kotek skończy (ms od teraz) albo null, gdy nic nie zabrzmi */
+function speak(t) {
+  stopTalk(); if (!S.voice || !t) return said = Promise.resolve(null);
+  const no = talkNo; talkWait = Date.now() + 4000;
+  return said = play(t, no).catch(() => null).then(x => { if (!x && no === talkNo) talkWait = 0; return x; });
+}
+async function play(t, no) {
+  if (!spis && !await loadSpis()) return null;
+  while (no === talkNo && Date.now() < quietTill) await sleep(50); /* poczekaj, aż mikrofon skończy słuchać */
+  if (no !== talkNo || !await wake()) return null;
+  let list = clips(t); if (!list.length) list = clips('Poproś kogoś, żeby ci to przeczytał.');
+  const bufs = await Promise.all(list.map(async k => {
+    const [p, at, len] = spis.nagrania[k], b = await pack(p); if (!b) return null;
+    const raw = await b.slice(at, at + len).arrayBuffer();
+    return new Promise(ok => { actx.decodeAudioData(raw, ok, () => ok(null)); });
+  }));
+  if (no !== talkNo || bufs.includes(null) || Date.now() < quietTill || actx.state !== 'running') return null;
+  let at = .04; const at0 = [], t0 = actx.currentTime;
+  bufs.forEach((b, i) => {
+    const s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination); s.start(t0 + at); talkSrc.push(s); at0.push(at * 1000);
+    at += b.duration + (/[.!?…]$/.test(list[i]) ? .2 : /[,:]$/.test(list[i]) ? .06 : 0);
+  });
+  talkWait = 0; talkEnd = Date.now() + at * 1000;
+  return {at: at0, end: at * 1000};
+}
 
 /* ================= ciche dźwięki ================= */
 /* Klocek, rybka, kostka i sukces: tworzone w locie, więc bez plików i bez internetu. Pomyłka celowo nie ma dźwięku.
    Podczas słuchania mikrofonem gra milczy; po 8 s dźwięki wracają, nawet gdy iPad nie zgłosi końca słuchania. */
 let actx = null, quietTill = 0;
+/* iPad: 'playback' gra też przy wyciszonym iPadzie; na czas słuchania wracamy do 'auto', żeby nie blokować mikrofonu */
+const session = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {} };
+async function wake() {
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state !== 'running') await Promise.race([actx.resume(), sleep(700)]);
+    return actx.state === 'running';
+  } catch { return false; }
+}
+/* iOS odtwarza dźwięk dopiero po dotknięciu: obudź go, a za pierwszym razem powtórz zadanie, jeśli nic nowego nie zabrzmiało */
+let woken = false;
+for (const ev of ['touchend', 'click']) document.addEventListener(ev, e => {
+  if (e.target.closest?.('#mic') || Date.now() < quietTill || (woken && actx?.state === 'running')) return;
+  session(S.voice ? 'playback' : 'auto');
+  wake().then(ok => { if (!ok || woken) return; woken = true; setTimeout(() => { if (!talking()) speak(task); }, 350); });
+}, {capture: true, passive: true});
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopTalk(); });
 function tone(at, from, to, len, vol, type = 'sine') {
   const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + at;
   o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
@@ -368,7 +445,7 @@ function sfx(name) {
     const at = Date.now(); actx.resume().then(() => { if (Date.now() - at < 300 && Date.now() >= quietTill) SFX[name](); }).catch(() => {});
   } catch {}
 }
-const hush = on => { quietTill = on ? Date.now() + 8000 : 0; if (on) try { actx?.suspend().catch(() => {}); } catch {} };
+const hush = on => { quietTill = on ? Date.now() + 8000 : 0; session(on || !S.voice ? 'auto' : 'playback'); if (on) stopTalk(); if (on) try { actx?.suspend().catch(() => {}); } catch {} };
 
 /* ================= mowa: dziecko mówi ================= */
 const UNITS = {zero: 0, jeden: 1, jedna: 1, jedno: 1, dwa: 2, dwie: 2, trzy: 3, cztery: 4, 'pięć': 5, 'sześć': 6, siedem: 7, osiem: 8, 'dziewięć': 9};
@@ -428,7 +505,6 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SR) mic.hidden = false;
 mic.onclick = () => {
   hush(true);
-  try { speechSynthesis.cancel(); } catch {}
   if (dict) { dict.start().catch(() => {}); return; }
   if (!SR) return;
   try {
@@ -520,7 +596,7 @@ function won(kind, nextRound, delay = 3500) { /* karta ok. 1,5 s, potem 2 s wida
   else if (!warm && a.on && ch && ch.game === kind) { a.prog++; if (a.prog >= goal(ch)) { a.ch++; a.prog = 0; pend = () => go('adventure', true); } save(); }
   const move = pend, how = howDue(kind);
   const next = () => { if (visit !== at) return; if (move) move(); else if (st === round) nextRound(); };
-  setTimeout(() => { if (how && visit === at && st === round) askHow(kind, next); else next(); }, delay);
+  after(delay, () => { if (how && visit === at && st === round) askHow(kind, next); else next(); });
 }
 
 
@@ -589,7 +665,7 @@ let view = 'home', st = {};
 function go(v, arg) {
   if (v !== 'parent' && v !== 'tired' && tired()) v = 'tired';
   if (v === 'home') { S.adv.on = false; warm = null; }
-  visit++; pend = null; task = hint = ''; mood = 'ok'; if (S.skills[v]?.recent) { settle(S.skills[v]); }
+  visit++; pend = null; stopTalk(); task = hint = ''; mood = 'ok'; if (S.skills[v]?.recent) { settle(S.skills[v]); }
   document.getElementById('levels')?.remove(); document.getElementById('cele')?.remove();
   view = v; st = {}; M.onclick = null; document.body.dataset.bg = (v === 'place' ? arg : BG[v]) || ''; document.getElementById('heard').textContent = ''; V[v](arg); save();
 }
@@ -907,15 +983,19 @@ const V = {
       }
       const seq = Array.from({length: t - from}, (_, i) => from + i + 1), gap = n !== t ? 750 : 600;
       st.busy = true; ask((n !== t ? 'Policzmy razem: ' : 'Tak! ') + seq.join(', ') + '.');
-      seq.forEach((k, i) => setTimeout(() => { if (!live()) return; st.pos[st.turn] = k; draw(seq.slice(0, i + 1), 'hop'); }, 300 + i * gap));
-      setTimeout(() => { if (live()) arrive(t); }, 500 + seq.length * gap);
+      /* skok razem z wypowiedzianą liczbą; bez głosu w stałym tempie */
+      Promise.race([said, sleep(1500)]).then(v => {
+        const hop = v ? v.at.slice(-seq.length) : seq.map((_, i) => 300 + i * gap);
+        seq.forEach((k, i) => setTimeout(() => { if (!live()) return; st.pos[st.turn] = k; draw(seq.slice(0, i + 1), 'hop'); }, hop[i]));
+        after(v ? v.end : 500 + seq.length * gap, () => { if (live()) arrive(t); });
+      });
     }
     function arrive(n) {
       if (FISH.includes(n) && n + 10 <= END) {
         /* rybka: w siatce po 10 skok o 10 to dokładnie jeden rząd w dół */
         const land = n + 10; draw([n, land]);
         ask(`Rybka! Skok o 10, jeden rząd w dół. ${n} i 10 to ${land}.`);
-        setTimeout(() => { if (!live()) return; st.pos[st.turn] = land; draw([land], 'drop'); setTimeout(() => live() && next(land, true), 1600); }, 1200);
+        setTimeout(() => { if (!live()) return; st.pos[st.turn] = land; draw([land], 'drop'); after(1600, () => live() && next(land, true)); }, 1200);
         return;
       }
       next(n);
@@ -937,11 +1017,11 @@ const V = {
     }
     function turnSay(msg = '') {
       ask(msg + (st.turn === 1 ? (st.mode === 'dad' ? ' Teraz tata.' : ' Teraz kotek.') : ' Twoja kolej.'));
-      if (isCat()) setTimeout(() => { if (live()) roll(); }, 1800);
+      if (isCat()) after(1800, () => { if (live()) roll(); });
     }
     function answer(w) {
       const [a, b] = st.pos, ok = a === b ? 2 : a > b ? 0 : 1, nm = i => i === 0 ? 'Ty' : st.names[1].toLowerCase();
-      const t = w !== ok ? (a === b ? `Oboje stoicie na ${a}. To remis!` : `Spójrz: ${Math.max(a, b)} to więcej niż ${Math.min(a, b)}. Prowadzi ${nm(ok)}.`)
+      const t = w !== ok ? (a === b ? `Oboje stoicie na ${a}. To remis!` : `Spójrz: ${Math.max(a, b)} to więcej niż ${Math.min(a, b)}. ${ok === 0 ? 'Prowadzisz Ty' : `Prowadzi ${nm(ok)}`}.`)
         : (a === b ? `Tak, remis! Oboje na ${a}.` : `Tak! ${Math.max(a, b)} to więcej niż ${Math.min(a, b)}.`);
       st.ask = false; draw(); if (w === ok) celebrate('Tak!', a === b ? `${a} = ${b}` : `${Math.max(a, b)} > ${Math.min(a, b)}`, 1300); ask(t + ' Twoja kolej.');
     }
@@ -1249,12 +1329,12 @@ const V = {
         ${[0, 10, 15, 20, 30].map(m => `<button class="small" data-lim="${m}" style="${S.limit === m ? 'background:var(--green);color:#fff' : ''}">${m ? m + ' min' : 'bez limitu'}</button>`).join('')}
         <button class="small" id="voice">Głos kotka: ${S.voice ? 'wł.' : 'wył.'}</button>
         <button class="small" id="sfx">Dźwięki: ${S.sfx ? 'wł.' : 'wył.'}</button></div>
-      <p style="font-size:16px">Mikrofon: ${mic.hidden ? (micErr ? 'nie działa. Na iPadzie włącz Siri (Ustawienia → Siri) i Dyktowanie (Ustawienia → Ogólne → Klawiatura). Gdy gra jest otwierana z ikony na ekranie głównym, iPad czasem blokuje mikrofon. Wtedy odpowiadajcie dotykiem.' : 'niedostępny w tej przeglądarce') : 'dostępny (przycisk 🎤)'}. Dane zostają tylko na tym urządzeniu. Bez reklam, bez kont.</p>
+      <p style="font-size:16px">Mikrofon: ${mic.hidden ? (micErr ? 'nie działa. Na iPadzie włącz Siri (Ustawienia → Siri) i Dyktowanie (Ustawienia → Ogólne → Klawiatura). Gdy gra jest otwierana z ikony na ekranie głównym, iPad czasem blokuje mikrofon. Wtedy odpowiadajcie dotykiem.' : 'niedostępny w tej przeglądarce') : 'dostępny (przycisk 🎤)'}. Głos kotka jest syntetyczny (nagrania z Microsoft Azure)${gotPacks && gotPacks === spis?.paczki.length ? ' i działa bez internetu' : S.voice ? '. Nagrania jeszcze się pobierają (ok. 35 MB)' : ''}. Dane zostają tylko na tym urządzeniu. Bez reklam, bez kont.</p>
       <div class="row" style="justify-content:flex-start"><button class="small" id="wipe">${st.wipe ? 'Na pewno? Dotknij jeszcze raz' : 'Wyzeruj postęp'}</button></div></div>`;
     M.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.lim) S.limit = +b.dataset.lim;
-      else if (b.id === 'voice') S.voice = !S.voice;
+      else if (b.id === 'voice') { S.voice = !S.voice; if (S.voice) { loadVoice(); speak('Cześć!'); } else stopTalk(); }
       else if (b.id === 'sfx') { S.sfx = !S.sfx; sfx('win'); }
       else if (b.dataset.lv) { const k = sk[b.dataset.lv], m = LVLS.find(x => x[0] === b.dataset.lv)[2]; setLvl(k, Math.max(0, Math.min(m - 1, k.lvl + +b.dataset.d))); }
       else if (b.id === 'wipe') { if (!st.wipe) { st.wipe = true; V.parent(); return; } const keep = {limit: S.limit, voice: S.voice, sfx: S.sfx, days: S.days}; st = {msg: replaceS(Object.assign(load({}), keep)) ? 'Postęp wyzerowany. Poprzedni można przywrócić.' : 'Nie udało się zachować kopii, więc nic nie wyzerowano.'}; }
@@ -1318,11 +1398,11 @@ M.addEventListener('click', e => { if (e.target.closest('#hintText')) speak(hint
 
 /* możliwości platformy Claude, gdy aplikacja działa jako artefakt */
 (async () => {
-  try { tts = await window.claude?.use?.('tts'); } catch {}
   try { dict = await window.claude?.use?.('dictation'); } catch {}
   if (dict) { mic.hidden = false; dict.onFinal(({text}) => heard(text)); dict.onState(({state}) => { hush(state === 'listening'); mic.classList.toggle('on', state === 'listening'); }); }
 })();
 
+setTimeout(loadVoice, 1500);
 /* tryb offline: zapamiętaj grę i grafiki (tylko jako strona, nie w artefakcie) */
 try { if ('serviceWorker' in navigator && /^https:|localhost/.test(location.href)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
 
