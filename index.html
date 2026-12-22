@@ -163,6 +163,13 @@ body[data-bg]:not([data-bg=""]) .stage{background:color-mix(in srgb,var(--panel)
 .pic .kot{width:60px;height:60px}.pic .fish{width:50px;height:41px}
 .pic .grp{display:inline-flex;flex-wrap:wrap;gap:8px;padding:6px 10px;border:4px dashed var(--green);border-radius:16px}
 .pic .gone{opacity:.22}.pic .line{display:flex;gap:8px;align-items:center;width:100%;justify-content:flex-start}
+.facts{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.fact{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:#fffbe9;border-radius:22px;padding:10px 22px;min-width:150px}
+.fact .in{display:flex;align-items:center;gap:4px;min-height:76px}.fact .kot{width:76px;height:76px}
+.fact b{font-size:56px;font-weight:800;line-height:1}.fact small{font-size:20px;font-weight:700}
+.work{display:grid;grid-template-columns:repeat(5,60px);gap:6px}
+.work button{min-width:0;min-height:0;width:60px;height:48px;padding:0;border:3px dashed var(--soft);border-radius:12px;box-shadow:none;display:flex;align-items:center;justify-content:center}
+.work button:nth-child(n+11):nth-child(-n+15){margin-top:12px}
 .pic .slot{width:44px;height:22px;border:3px dashed var(--soft);border-radius:5px}
 .mini-cat{width:52px;height:52px;object-fit:contain}
 .board.b100 .sq{aspect-ratio:1.7;min-height:30px;font-size:clamp(13px,2.2vw,20px)}.board.b100{max-width:min(820px,calc((100vh - 350px) * 1.7))}
@@ -888,7 +895,9 @@ const V = {
     };
   },
 
-  /* 11. Kocie zagadki: zadania tekstowe z obrazkiem (dodawanie, odejmowanie, porównywanie, brakujący składnik) */
+  /* 11. Kocie zagadki: zadania tekstowe (dodawanie, odejmowanie, porównywanie, brakujący składnik).
+     Obrazek przed odpowiedzią pokazuje tylko liczby z treści, nigdy wyniku do policzenia. Pomoc = pusta ramka, w której Emi sama układa klocki.
+     Pełny obrazek (pic) dopiero po dobrej odpowiedzi, jako sprawdzenie. */
   riddle() {
     T.textContent = 'Kocie zagadki';
     const sk = S.skills.riddle, lv = Math.min(sk.lvl, 2), max = lv ? 20 : 10;
@@ -896,30 +905,49 @@ const V = {
     const k = kinds[rnd(0, kinds.length - 1)], cmax = Math.min(max, 12);
     const P = (n, a, b, c) => plural(n, a, b, c);
     const ryb = n => P(n, 'rybka', 'rybki', 'rybek'), rybA = n => P(n, 'rybkę', 'rybki', 'rybek'), kot = n => P(n, 'kot', 'koty', 'kotów'), kloc = n => P(n, 'klocek', 'klocki', 'klocków');
-    let a, b, ans, text, eq, pic;
+    let a, b, ans, text, eq, pic, scene, tip;
+    const card = (img, n, cap) => `<div class="fact"><span class="in">${img}</span><b>${n}</b><small>${cap}</small></div>`;
+    const bowl = `<img class="kot" src="${IMG('miska')}" alt="">`;
     const fishes = (n, cls = '') => Array.from({length: n}, () => cls ? `<span class="${cls}">${fishSvg()}</span>` : fishSvg()).join('');
     const cats = (n, cls = '', o = 0) => Array.from({length: n}, (_, i) => `<span class="${cls}">${guest((i + o) % 4)}</span>`).join('');
     if (k === 'addF') { a = rnd(1, max - 2); b = rnd(1, Math.min(9, max - a)); ans = a + b;
       text = `W misce ${P(a, 'jest', 'są', 'jest')} ${a} ${ryb(a)}. Kotek dokłada ${b} ${rybA(b)}. Ile rybek jest teraz w misce?`; eq = `${a} + ${b} = ${ans}`;
+      scene = card(bowl, a, 'w misce') + card(cat() + fishSvg(), b, 'dokłada');
+      tip = `Połóż ${a} ${kloc(a)}. Potem dołóż ${b}. Ile jest razem?`;
       pic = `${fishes(a)}<span class="grp">${fishes(b)}</span>`; }
     else if (k === 'subF') { a = rnd(3, max); b = rnd(1, Math.min(9, a - 1)); ans = a - b;
       text = `Kotek ma ${a} ${rybA(a)}. Zjada ${b}. Ile rybek mu zostało?`; eq = `${a} − ${b} = ${ans}`;
+      scene = card(fishSvg(), a, 'ma') + card(cat('happy'), b, 'zjada');
+      tip = `Połóż ${a} ${kloc(a)}. Potem zabierz ${b}. Ile zostało?`;
       pic = `${fishes(a - b)}${fishes(b, 'gone')}`; }
     else if (k === 'addC') { a = rnd(1, cmax - 2); b = rnd(1, Math.min(6, cmax - a)); ans = a + b;
       text = `Na płocie ${P(a, 'siedzi', 'siedzą', 'siedzi')} ${a} ${kot(a)}. ${P(b, 'Przychodzi', 'Przychodzą', 'Przychodzi')} jeszcze ${b} ${kot(b)}. Ile kotów siedzi teraz na płocie?`; eq = `${a} + ${b} = ${ans}`;
+      scene = card(guest(0), a, 'na płocie') + card(guest(2), b, P(b, 'przychodzi', 'przychodzą', 'przychodzi'));
+      tip = `Za każdego kota połóż jeden klocek: ${a}. Potem dołóż ${b}. Ile jest razem?`;
       pic = `${cats(a)}<span class="grp">${cats(b, '', a)}</span>`; }
     else if (k === 'subC') { a = rnd(3, cmax); b = rnd(1, Math.min(6, a - 1)); ans = a - b;
       text = `Na trawie ${P(a, 'bawi', 'bawią', 'bawi')} się ${a} ${kot(a)}. ${b} ${kot(b)} ${P(b, 'idzie', 'idą', 'idzie')} spać. Ile kotów dalej się bawi?`; eq = `${a} − ${b} = ${ans}`;
+      scene = card(guest(1), a, 'na trawie') + card(cat('sleep'), b, P(b, 'idzie spać', 'idą spać', 'idzie spać'));
+      tip = `Za każdego kota połóż jeden klocek: ${a}. Potem zabierz ${b}. Ile zostało?`;
       pic = `${cats(a - b)}${cats(b, 'gone', a - b)}`; }
     else if (k === 'cmp') { a = rnd(5, Math.min(max, 15)); b = rnd(1, a - 1); ans = a - b;
       text = `Szary kot ma ${a} ${rybA(a)}, a biały kot ma ${b}. O ile więcej rybek ma szary kot?`; eq = `${a} − ${b} = ${ans}`;
+      scene = card(guest(0) + fishSvg(), a, 'szary kot') + card(guest(1) + fishSvg(), b, 'biały kot');
+      tip = `Połóż ${a} ${kloc(a)} za rybki szarego kota. Zabierz tyle, ile rybek ma biały kot: ${b}. Ile zostało?`;
       pic = `<div class="line">${guest(0)}${fishes(a)}</div><div class="line">${guest(1)}${fishes(b)}</div>`; }
     else { const c = rnd(5, max); a = rnd(1, c - 1); ans = c - a; b = c;
       text = `Kotek ma ${a} ${kloc(a)}. Chce mieć ${c}. Ile klocków mu brakuje?`; eq = `${a} + ${ans} = ${c}`;
+      scene = card(brick('var(--ten)'), a, 'ma') + card(brick('var(--one)'), c, 'chce mieć');
+      tip = `Połóż ${a} ${kloc(a)}. Dokładaj w drugim kolorze, aż będzie ${c}. Ile dołożyłaś?`;
       pic = `${brick('var(--one)').repeat(a)}${'<span class="slot"></span>'.repeat(ans)}`; }
-    st = {ans: '', hinted: false, pic: lv < 2};
+    /* bez pomocy: poziomy 1–2 widzą liczby z treści, poziom 3 tylko słucha */
+    st = {ans: '', hinted: false, help: false, put: []};
+    const cells = lv ? 20 : 10;
+    const frame = () => `<div class="work">${Array.from({length: cells}, (_, i) => { const o = st.put.indexOf(i);
+      return `<button data-w="${i}" aria-label="${o < 0 ? 'puste pole' : 'klocek'}">${o < 0 ? '' : brick(o < a ? 'var(--ten)' : 'var(--one)')}</button>`; }).join('')}</div>`;
     const draw = () => {
-      M.innerHTML = sayBox('') + advLine('riddle') + `<div class="stage" style="align-items:center;min-height:180px">${st.pic || st.won ? `<div class="pic">${pic}</div>` : `<div class="big" style="font-size:96px">❓</div>`}</div>`
+      const inside = st.won ? `<div class="pic">${pic}</div>` : (lv < 2 || st.help ? `<div class="facts">${scene}</div>` : `<div class="big" style="font-size:96px">❓</div>`) + (st.help ? frame() : '');
+      M.innerHTML = sayBox('') + advLine('riddle') + `<div class="stage" style="align-items:center;min-height:180px">${inside}</div>`
         + (st.won ? `<div class="eq">${eq}</div>` : padHtml(st.ans));
       keepSay();
     };
@@ -929,15 +957,16 @@ const V = {
         st.won = true; draw(); happy(up ? 'Nowy poziom!' : '', String(ans)); say(`Tak! ${ans}. ${up ? 'Nowy poziom: trudniejsze zagadki!' : ''}${why()}`);
         won('riddle', V.riddle, 3200); return;
       }
-      st.ans = ''; st.hinted = true; st.pic = true; missed(sk); draw(); say('Posłuchaj jeszcze raz i popatrz na obrazek. ' + text);
+      st.ans = ''; st.hinted = true; st.help = true; missed(sk); draw(); say(`Jeszcze nie. Ułóż to z klocków. ${tip}`);
     };
     say(text); draw();
     st.onNum = n => { if (!st.won) { st.ans = String(n); check(); } };
     M.onclick = e => {
       const btn = e.target.closest('button'); if (!btn || st.won) return;
-      if (padKey(btn, st)) draw();
+      if (btn.dataset.w) { const i = +btn.dataset.w, o = st.put.indexOf(i); if (o < 0) st.put.push(i); else st.put.splice(o, 1); draw(); }
+      else if (padKey(btn, st)) draw();
       else if (btn.id === 'ok' && st.ans) check();
-      else if (btn.id === 'hint') { st.hinted = true; sk.hints++; if (!st.pic) { st.pic = true; draw(); say('Popatrz na obrazek. ' + text); } else say(text); }
+      else if (btn.id === 'hint') { st.hinted = true; sk.hints++; st.help = true; draw(); say(tip); }
     };
   },
 
