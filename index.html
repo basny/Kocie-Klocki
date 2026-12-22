@@ -216,7 +216,7 @@ const blank = () => ({
   skills: {build: {lvl: 0, streak: 0, done: 0, hints: 0}, count: {lvl: 0, streak: 0, done: 0, hints: 0}, split: {done: 0, towers: {}}, dad: {done: 0},
     path: {done: 0, miss: 0}, bowls: {lvl: 0, streak: 0, done: 0, hints: 0}, mirror: {lvl: 0, streak: 0, done: 0}, beads: {lvl: 0, streak: 0, done: 0, hints: 0},
     jump: {lvl: 0, streak: 0, done: 0, hints: 0}, minus: {lvl: 0, streak: 0, done: 0, hints: 0}, riddle: {lvl: 0, streak: 0, done: 0, hints: 0}},
-  adv: {ch: 0, prog: 0, on: false}, days: {}, limit: 0, v: 3, pathEnd: 50, voice: true, stars: 0
+  adv: {ch: 0, prog: 0, on: false}, days: {}, limit: 0, v: 3, pathEnd: 50, voice: true, sfx: true, stars: 0
 });
 let S;
 /* najwyższy poziom (od 0) w grach z poziomami */
@@ -244,7 +244,7 @@ const load = raw => {
   for (const [k, v] of Object.entries(obj(d.days))) if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(k))
     b.days[k] = {sec: num(obj(v).sec), log: Array.isArray(obj(v).log) ? v.log.map(String) : [], ...(obj(v).warm ? {warm: true} : {}), ...(obj(v).how ? {how: {g: String(obj(v.how).g || ''), a: String(obj(v.how).a || '')}} : {})};
   b.limit = d.v >= 2 && [10, 15, 20, 30].includes(d.limit) ? d.limit : 0; /* 20.12: limit czasu domyślnie wyłączony */
-  b.pathEnd = d.pathEnd === 100 ? 100 : 50; b.voice = d.voice !== false; b.stars = num(d.stars);
+  b.pathEnd = d.pathEnd === 100 ? 100 : 50; b.voice = d.voice !== false; b.sfx = d.sfx !== false; b.stars = num(d.stars);
   return b;
 };
 try { S = load(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = load({}); }
@@ -342,6 +342,34 @@ function speak(t) {
 /* iOS odtwarza mowę dopiero po pierwszym dotknięciu: wtedy powtórz ostatnie zdanie, jeśli nic nowego nie zabrzmiało */
 document.addEventListener('pointerdown', () => setTimeout(() => { try { if (!speechSynthesis.speaking) speak(task); } catch {} }, 350), {once: true, capture: true});
 
+/* ================= ciche dźwięki ================= */
+/* Klocek, rybka, kostka i sukces: tworzone w locie, więc bez plików i bez internetu. Pomyłka celowo nie ma dźwięku.
+   Podczas słuchania mikrofonem gra milczy; po 8 s dźwięki wracają, nawet gdy iPad nie zgłosi końca słuchania. */
+let actx = null, quietTill = 0;
+function tone(at, from, to, len, vol, type = 'sine') {
+  const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + at;
+  o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t + len + .02);
+}
+const SFX = {
+  brick: () => { tone(0, 620, 300, .07, .1, 'triangle'); tone(.012, 1500, 900, .025, .03); },
+  off: () => tone(0, 340, 210, .08, .08, 'triangle'),
+  fish: () => tone(0, 360, 780, .12, .09),
+  die: () => tone(0, 240 + Math.random() * 120, 150, .045, .08, 'triangle'),
+  win: () => [523, 659, 784].forEach((f, i) => tone(i * .1, f, f, .32, .07)),
+};
+function sfx(name) {
+  if (!S.sfx || Date.now() < quietTill) return;
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'running') { SFX[name](); return; }
+    /* iPad usypia dźwięk w tle: obudź, ale nie odtwarzaj spóźnionych */
+    const at = Date.now(); actx.resume().then(() => { if (Date.now() - at < 300 && Date.now() >= quietTill) SFX[name](); }).catch(() => {});
+  } catch {}
+}
+const hush = on => { quietTill = on ? Date.now() + 8000 : 0; if (on) try { actx?.suspend().catch(() => {}); } catch {} };
+
 /* ================= mowa: dziecko mówi ================= */
 const UNITS = {zero: 0, jeden: 1, jedna: 1, jedno: 1, dwa: 2, dwie: 2, trzy: 3, cztery: 4, 'pięć': 5, 'sześć': 6, siedem: 7, osiem: 8, 'dziewięć': 9};
 const TEENS = {'dziesięć': 10, 'jedenaście': 11, 'dwanaście': 12, 'trzynaście': 13, 'czternaście': 14, 'piętnaście': 15, 'szesnaście': 16, 'siedemnaście': 17, 'osiemnaście': 18, 'dziewiętnaście': 19};
@@ -399,17 +427,18 @@ let dict = null, micErr = '';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SR) mic.hidden = false;
 mic.onclick = () => {
+  hush(true);
   try { speechSynthesis.cancel(); } catch {}
   if (dict) { dict.start().catch(() => {}); return; }
   if (!SR) return;
   try {
     const rec = new SR(); rec.lang = 'pl-PL'; rec.interimResults = false; rec.maxAlternatives = 3;
     rec.onstart = () => mic.classList.add('on');
-    rec.onend = () => mic.classList.remove('on');
-    rec.onerror = e => { mic.classList.remove('on'); if (/not-allowed|service-not-allowed|audio-capture/.test(e.error)) { mic.hidden = true; micErr = e.error; say('Mikrofon nie działa. Dotykaj ekranu.'); } };
+    rec.onend = () => { hush(false); mic.classList.remove('on'); };
+    rec.onerror = e => { hush(false); mic.classList.remove('on'); if (/not-allowed|service-not-allowed|audio-capture/.test(e.error)) { mic.hidden = true; micErr = e.error; say('Mikrofon nie działa. Dotykaj ekranu.'); } };
     rec.onresult = e => { const alts = [...e.results[0]].map(a => a.transcript); heard(alts.find(a => parseNum(a) !== null && st.onNum) || alts[0]); };
     rec.start();
-  } catch { mic.hidden = true; micErr = 'start'; }
+  } catch { hush(false); mic.hidden = true; micErr = 'start'; }
 };
 
 /* ================= rysunki ================= */
@@ -437,7 +466,7 @@ function celebrate(word, sub = '', ms = 1200) {
   const drops = [12, 36, 60, 84].map((x, i) => `<span class="drop" style="--x:calc(${x}% - 28px);--d:${.12 + i * .1}s;--r:${[-14, 8, -6, 16][i]}deg">${item()}</span>`).join('');
   const el = document.createElement('div'); el.id = 'cele'; el.setAttribute('aria-hidden', 'true');
   el.innerHTML = `<div class="card">${drops}${cat('happy')}<b>${word || CHEER[Math.floor(Math.random() * CHEER.length)]}</b>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
-  document.body.append(el);
+  document.body.append(el); sfx('win');
   celeT = setTimeout(() => { el.classList.add('out'); celeT = setTimeout(() => el.remove(), 400); }, ms);
 }
 /* słowa mówią o przebiegu, nie tylko o wyniku */
@@ -638,9 +667,9 @@ function tens(plus) {
   M.onclick = e => {
     if (st.won) return;
     const x = e.target.closest('[data-x]'), c = e.target.closest('[data-c]'), btn = e.target.closest('button');
-    if (x && st.k === -1) { st.moved++; if (st.moved === p1) step(2); else draw(); }
+    if (x && st.k === -1) { st.moved++; sfx('brick'); if (st.moved === p1) step(2); else draw(); }
     else if (c && st.k === -1) {
-      st.gone.add(c.dataset.c);
+      st.gone.add(c.dataset.c); sfx('off');
       if (st.gone.size === b) step(2);
       else { draw(); if (st.gone.size === p1 && [...st.gone].every(i => i[0] === 'o')) say(`Została pełna dziesiątka. Zabierz jeszcze ${p2}.`); }
     }
@@ -705,10 +734,10 @@ const V = {
     st.onNum = n => say(n === st.n ? `Tak, ${n}! Teraz zbuduj ją z klocków.` : `Budujemy ${st.n}.`);
     M.onclick = e => {
       const b = e.target.closest('button'); if (!b || st.won) return;
-      if (b.id === 'addT') { if (st.t < 9) st.t++; }
-      else if (b.id === 'addS') { if (st.s < 19) st.s++; }
-      else if (b.id === 'subT') { if (st.t) { st.t--; st.fixed = true; } }
-      else if (b.id === 'subS') { if (st.s) { st.s--; st.fixed = true; } }
+      if (b.id === 'addT') { if (st.t < 9) { st.t++; sfx('brick'); } }
+      else if (b.id === 'addS') { if (st.s < 19) { st.s++; sfx('brick'); } }
+      else if (b.id === 'subT') { if (st.t) { st.t--; sfx('off'); st.fixed = true; } }
+      else if (b.id === 'subS') { if (st.s) { st.s--; sfx('off'); st.fixed = true; } }
       else if (b.id === 'hint') {
         help(draw, [`Ile pełnych dziesiątek jest w liczbie ${st.n}? Tyle postaw wież.`, 'Podkreślona cyfra mówi, ile wież. Druga mówi, ile pojedynczych klocków.',
           `Policzmy: ${Array.from({length: d}, (_, i) => (i + 1) * 10).join(', ')}. To ${d} ${plural(d, 'wieża', 'wieże', 'wież')}. ${u ? `I jeszcze ${u} ${plural(u, 'klocek', 'klocki', 'klocków')}.` : 'I żadnego pojedynczego.'}`], sk); return; }
@@ -775,7 +804,7 @@ const V = {
         found.add(i); sk.towers[n] = [...found]; sk.done++; logIt(`Rozkład ${n} = ${i} + ${n - i}`);
         say(found.size === n - 1 ? `${n} to ${i} i ${n - i}. Wow! Masz wszystkie sposoby na ${n}!` : `${n} to ${i} i ${n - i}. Nowy sposób! Znajdziesz inny?`);
         draw(); happy(found.size === n - 1 ? 'Wszystkie!' : 'Nowy sposób!', `${n} = ${i} + ${n - i}`); won('split', () => {}, 1800);
-      } else { say(`${i} i ${n - i}. Ten już masz. A może inaczej?`); draw(); }
+      } else { sfx('brick'); say(`${i} i ${n - i}. Ten już masz. A może inaczej?`); draw(); }
     };
     st.onNum = x => cut(x);
     ask(`Ta wieża ma ${n} klocków. Dotknij klocka, a wieża rozłoży się na dwie części.`); draw();
@@ -859,7 +888,7 @@ const V = {
     function roll() {
       if (st.busy || st.target !== null || st.ask) return;
       st.busy = true; let k = 0;
-      const tick = setInterval(() => { if (!live()) return clearInterval(tick); st.roll = rnd(1, 6); draw(); M.querySelector('#die')?.classList.add('spin'); if (++k >= 6) { clearInterval(tick); rolled(); } }, 110);
+      const tick = setInterval(() => { if (!live()) return clearInterval(tick); st.roll = rnd(1, 6); sfx('die'); draw(); M.querySelector('#die')?.classList.add('spin'); if (++k >= 6) { clearInterval(tick); rolled(); } }, 110);
     }
     function rolled() {
       st.busy = false; st.second = false; mood = 'ok'; st.target = Math.min(END, st.pos[st.turn] + st.roll); draw();
@@ -963,8 +992,8 @@ const V = {
         else if (b.id === 'hint') help(draw, ['Ile rybek leży w jednej misce?', 'Policz rybki w podświetlonej misce.', `Policzmy razem: ${count(1, per)}.`], sk);
         return;
       }
-      if (b.dataset.b && st.pile > 0) { st.b[+b.dataset.b]++; st.pile--; draw(); if (!st.pile) full(); }
-      else if (b.dataset.u) { st.b[+b.dataset.u]--; st.pile++; draw(); }
+      if (b.dataset.b && st.pile > 0) { st.b[+b.dataset.b]++; st.pile--; sfx('fish'); draw(); if (!st.pile) full(); }
+      else if (b.dataset.u) { st.b[+b.dataset.u]--; st.pile++; sfx('off'); draw(); }
       else if (b.id === 'hint') help(draw, [`Jest ${K} ${plural(K, 'kot', 'koty', 'kotów')} i każdy chce tyle samo. Od czego zaczniesz?`, 'Dawaj po jednej rybce, po kolei. Teraz podświetlona miska.', 'Zawsze dawaj tam, gdzie rybek jest najmniej. Aż stos zniknie.'], sk);
     };
   },
@@ -991,7 +1020,7 @@ const V = {
     M.onclick = e => {
       if (st.won) return;
       const c = e.target.closest('[data-i]'), b = e.target.closest('button');
-      if (c) { const i = +c.dataset.i; st.cells[i] = st.cells[i] === st.col ? 0 : st.col; st.bad = []; draw(); }
+      if (c) { const i = +c.dataset.i; st.cells[i] = st.cells[i] === st.col ? 0 : st.col; sfx(st.cells[i] ? 'brick' : 'off'); st.bad = []; draw(); }
       else if (b?.dataset.col) { st.col = +b.dataset.col; draw(); }
       else if (b?.id === 'check') {
         const bad = all.filter(i => own(i) && st.cells[i] !== st.cells[twinOf(i)]);
@@ -1038,7 +1067,7 @@ const V = {
       if (!b.dataset.o || st.filled.length >= 2) return;
       const t = opts[+b.dataset.o], want = seq[at + st.filled.length];
       if (t === want) {
-        st.filled.push(t); draw();
+        st.filled.push(t); if (st.filled.length < 2) sfx('brick'); draw();
         if (st.filled.length === 2) { const up = success(sk, st.hinted, 3); logIt(`Koraliki: wzór ${unit}`); happy(up ? 'Nowy poziom!' : '', '', 'Piękny wzór!'); say(`Piękny wzór! ${up ? 'Nowy poziom: trudniejsze wzory!' : ''}`); won('beads', V.beads); }
         else say(`Tak, ${name(t)}. A potem?`);
       } else oops(draw, `Hmm, ${name(t)}? ${listen()}`, sk);
@@ -1062,10 +1091,10 @@ const V = {
     st.onNum = n => { if (st.asked) say(n === st.t * 10 + st.s ? `Tak, ${n}! Tata ma rację.` : `${n}? Sprawdź jeszcze raz, tato!`); };
     M.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.id === 'addT') { if (st.t < 9) st.t++; }
-      else if (b.id === 'addS') { if (st.s < 19) st.s++; }
-      else if (b.id === 'subT') { if (st.t) st.t--; }
-      else if (b.id === 'subS') { if (st.s) st.s--; }
+      if (b.id === 'addT') { if (st.t < 9) { st.t++; sfx('brick'); } }
+      else if (b.id === 'addS') { if (st.s < 19) { st.s++; sfx('brick'); } }
+      else if (b.id === 'subT') { if (st.t) { st.t--; sfx('off'); } }
+      else if (b.id === 'subS') { if (st.s) { st.s--; sfx('off'); } }
       else if (b.id === 'ok') { if (!st.t && !st.s) return; st.asked = true; S.skills.dad.done++; logIt(`Zadanie dla taty: ${st.t * 10 + st.s}`); ask('Zapytaj tatę: ile tu jest? Czy tata ma rację?'); }
       else if (b.id === 'reveal') { document.getElementById('sol').hidden = false; say(`Tu jest ${st.t * 10 + st.s}. Tata dobrze policzył?`); return; }
       else if (b.id === 'next') { V.dad(); return; }
@@ -1146,7 +1175,7 @@ const V = {
     st.onNum = n => { if (!st.won) { st.wrong = ''; st.ans = String(n); draw(); } };
     M.onclick = e => {
       const btn = e.target.closest('button'); if (!btn || st.won) return;
-      if (btn.dataset.w) { const i = +btn.dataset.w, o = st.put.indexOf(i); if (o < 0) st.put.push(i); else st.put.splice(o, 1); draw(); }
+      if (btn.dataset.w) { const i = +btn.dataset.w, o = st.put.indexOf(i); if (o < 0) st.put.push(i); else st.put.splice(o, 1); sfx(o < 0 ? 'brick' : 'off'); draw(); }
       else if (padKey(btn, st)) draw();
       else if (btn.id === 'ok' && st.ans) check();
       else if (btn.id === 'hint') {
@@ -1218,15 +1247,17 @@ const V = {
       <h2>Ustawienia</h2>
       <div class="row" style="justify-content:flex-start">Limit dzienny:
         ${[0, 10, 15, 20, 30].map(m => `<button class="small" data-lim="${m}" style="${S.limit === m ? 'background:var(--green);color:#fff' : ''}">${m ? m + ' min' : 'bez limitu'}</button>`).join('')}
-        <button class="small" id="voice">Głos kotka: ${S.voice ? 'wł.' : 'wył.'}</button></div>
+        <button class="small" id="voice">Głos kotka: ${S.voice ? 'wł.' : 'wył.'}</button>
+        <button class="small" id="sfx">Dźwięki: ${S.sfx ? 'wł.' : 'wył.'}</button></div>
       <p style="font-size:16px">Mikrofon: ${mic.hidden ? (micErr ? 'nie działa. Na iPadzie włącz Siri (Ustawienia → Siri) i Dyktowanie (Ustawienia → Ogólne → Klawiatura). Gdy gra jest otwierana z ikony na ekranie głównym, iPad czasem blokuje mikrofon. Wtedy odpowiadajcie dotykiem.' : 'niedostępny w tej przeglądarce') : 'dostępny (przycisk 🎤)'}. Dane zostają tylko na tym urządzeniu. Bez reklam, bez kont.</p>
       <div class="row" style="justify-content:flex-start"><button class="small" id="wipe">${st.wipe ? 'Na pewno? Dotknij jeszcze raz' : 'Wyzeruj postęp'}</button></div></div>`;
     M.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.lim) S.limit = +b.dataset.lim;
       else if (b.id === 'voice') S.voice = !S.voice;
+      else if (b.id === 'sfx') { S.sfx = !S.sfx; sfx('win'); }
       else if (b.dataset.lv) { const k = sk[b.dataset.lv], m = LVLS.find(x => x[0] === b.dataset.lv)[2]; setLvl(k, Math.max(0, Math.min(m - 1, k.lvl + +b.dataset.d))); }
-      else if (b.id === 'wipe') { if (!st.wipe) { st.wipe = true; V.parent(); return; } const keep = {limit: S.limit, voice: S.voice, days: S.days}; st = {msg: replaceS(Object.assign(load({}), keep)) ? 'Postęp wyzerowany. Poprzedni można przywrócić.' : 'Nie udało się zachować kopii, więc nic nie wyzerowano.'}; }
+      else if (b.id === 'wipe') { if (!st.wipe) { st.wipe = true; V.parent(); return; } const keep = {limit: S.limit, voice: S.voice, sfx: S.sfx, days: S.days}; st = {msg: replaceS(Object.assign(load({}), keep)) ? 'Postęp wyzerowany. Poprzedni można przywrócić.' : 'Nie udało się zachować kopii, więc nic nie wyzerowano.'}; }
       else if (b.id === 'copySave') { const me = st; saveCopy().catch(() => 'Nie udało się zapisać kopii.').then(m => { if (st === me && view === 'parent') { st.msg = m; V.parent(); } }); return; }
       else if (b.id === 'copyLoad') { document.getElementById('copyFile').click(); return; }
       else if (b.id === 'copyNo') st = {};
@@ -1289,7 +1320,7 @@ M.addEventListener('click', e => { if (e.target.closest('#hintText')) speak(hint
 (async () => {
   try { tts = await window.claude?.use?.('tts'); } catch {}
   try { dict = await window.claude?.use?.('dictation'); } catch {}
-  if (dict) { mic.hidden = false; dict.onFinal(({text}) => heard(text)); dict.onState(({state}) => mic.classList.toggle('on', state === 'listening')); }
+  if (dict) { mic.hidden = false; dict.onFinal(({text}) => heard(text)); dict.onState(({state}) => { hush(state === 'listening'); mic.classList.toggle('on', state === 'listening'); }); }
 })();
 
 /* tryb offline: zapamiętaj grę i grafiki (tylko jako strona, nie w artefakcie) */
