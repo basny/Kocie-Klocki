@@ -1,4 +1,5 @@
-/* Kocie klocki: działanie bez internetu. Strona: najpierw sieć (świeża wersja), grafiki i czcionki: najpierw pamięć. */
+/* Kocie klocki: działanie bez internetu. Strona: najpierw sieć (świeża wersja), ale najwyżej 2 s, potem pamięć; nowa wersja dociąga się w tle na następny raz.
+   Grafiki i czcionki: najpierw pamięć. */
 const C = 'kocie-klocki-v2';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-512.png',
   ...['dom-1', 'dom-2', 'dom-3', 'dom-4', 'dom-5', 'dom-6', 'dom-7', 'kot-bialy', 'kot-czarny', 'kot-laciaty', 'kot-szary',
@@ -9,8 +10,12 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
   const page = r.mode === 'navigate' || r.url.endsWith('.html');
-  const put = res => { if (res && (res.ok || res.type === 'opaque')) { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); } return res; };
-  e.respondWith(page
-    ? fetch(r).then(put).catch(() => caches.match(r).then(x => x || caches.match('index.html')))
-    : caches.match(r).then(x => x || fetch(r).then(put)));
+  const put = res => { if (res && (res.ok || res.type === 'opaque')) { const cp = res.clone(); e.waitUntil(caches.open(C).then(c => c.put(r, cp))); } return res; };
+  const net = () => { const n = fetch(r).then(put); e.waitUntil(n.catch(() => {})); return n; };
+  const late = f => new Promise(ok => setTimeout(ok, 2000)).then(f);
+  if (page) {
+    const saved = () => caches.match(r).then(x => x || caches.match('index.html')), n = net();
+    e.respondWith(Promise.race([n, late(saved).then(x => x || n)]).catch(saved));
+  } else e.respondWith(caches.match(r).then(x => x || (new URL(r.url).origin === location.origin ? net()
+    : Promise.race([net(), late(() => Response.error())])))); /* czcionka z innego serwera nie może wstrzymać gry */
 });
