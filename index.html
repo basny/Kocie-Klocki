@@ -25,18 +25,27 @@ button:focus-visible{outline:4px solid var(--pick);outline-offset:3px}
 button[disabled]{opacity:.4}
 #app{height:100%;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;gap:12px}
+header h1[hidden]+#chip,header h1[hidden]+#chip[hidden]+#mic{margin-left:auto}header h1[hidden]{display:none}
 header h1{flex:0 1 auto;margin:0 auto 0 0;font-size:32px;font-weight:800;line-height:1.05;background:var(--panel);border-radius:20px;padding:6px 16px}
 #mic[hidden]{display:none}
 #mic.on{background:var(--one);color:#fff;animation:pulse 1s infinite}
 @keyframes pulse{50%{transform:scale(1.08)}}
 main{flex:1;display:flex;flex-direction:column;gap:14px;padding-top:12px;overflow:auto}
 main>*{flex-shrink:0}
-.say{display:flex;align-items:center;gap:14px;background:var(--panel);border-radius:26px;padding:10px 16px}
-.say p{margin:0;flex:1;font-size:24px;font-weight:700}
-.say .kot{width:84px;height:84px;object-fit:contain;flex:none}
+/* dymek kotka: na ekranie jedna krótka rzecz do zrobienia, całość kotek mówi (ask, say) */
+.say{--b:#fffdf5;--l:#2b1d0e;--f:38px;--kot:104px;display:flex;align-items:center;justify-content:center;gap:22px;width:100%;max-width:940px;margin:0 auto;color:#2b1d0e}
+.say.h{--b:#ffe9c7;--l:#ff8c1a}
+.say .kot{width:var(--kot);height:var(--kot);object-fit:contain;flex:none}
+.say .words{flex:0 1 auto;position:relative;display:flex;align-items:center;gap:20px;min-width:min(420px,100%);min-height:var(--kot);background:var(--b);border:4px solid var(--l);border-radius:30px;padding:8px 14px 8px 28px}
+.say .words:before{content:"";position:absolute;left:-14px;top:50%;width:22px;height:22px;background:var(--b);border:solid var(--l);border-width:0 0 4px 4px;transform:translateY(-50%) rotate(45deg)}
+.say .txt{flex:1}
+.say p{margin:0;font-size:var(--f);font-weight:800;line-height:1.12;text-wrap:balance}
+.say p.mid{font-size:calc(var(--f)*.76)}.say p.long{font-size:calc(var(--f)*.62)}
+.say.h #sayText{font-size:max(17px,calc(var(--f)*.55));font-weight:700;color:#6b4a1c}
+#hintText{cursor:pointer}#hintText[hidden]{display:none}
+#speak{flex:none;width:72px;height:72px;padding:0;font-size:34px;background:#ffd23f}
 .kot{object-fit:contain}.big2{width:100px;height:100px}
 .score{font-size:22px;font-weight:800}.score .kot{width:48px;height:48px}
-.say .words{flex:1}#hintText{font-size:21px;margin-top:4px;padding:2px 12px;border-left:6px solid var(--pick);cursor:pointer}#hintText[hidden]{display:none}
 .answer.wrong,.box.wrong{outline:4px dashed var(--soft);outline-offset:-4px;color:var(--soft);animation:sway .5s}
 .nudge{outline:4px solid var(--pick);outline-offset:-4px;animation:sway .5s}
 @keyframes sway{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
@@ -201,20 +210,21 @@ main>.eq:last-child{overflow:hidden}
   .g100 .board.b100{max-width:calc((100vh - 270px) * 1.7)}}
 .board.b100 .sq .tok{width:30px;height:30px}
 @media(max-height:860px){:root{--dot:52px}}
-@media(max-height:780px){.say .kot{width:60px;height:60px}.say p{font-size:21px}#hintText{font-size:19px}.say{padding:6px 14px}main{gap:10px;padding-top:8px}
+@media(max-height:780px){.say{--f:32px;--kot:80px}#speak{width:60px;height:60px;min-height:60px;min-width:60px;font-size:28px}main{gap:10px;padding-top:8px}
   .stage{min-height:200px}.pad button,.row button{min-height:56px}.answer{min-height:64px;font-size:52px}.big{font-size:60px}header h1{font-size:28px}button{min-height:56px}
   .blanket{height:190px}.bowl .c{height:88px}
   .skill{padding:8px 14px}.mirror{width:min(100%,380px)}}
 @media(max-width:800px){.bowl .c{height:78px}.bowls{gap:10px}}
+@media(max-width:600px){.say{--f:27px;--kot:72px;gap:14px}.say .words{flex:1;min-width:0;gap:8px;padding:8px 8px 8px 16px;border-radius:22px}#speak{width:56px;height:56px;min-height:56px;min-width:56px;font-size:26px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
-<div id="app"><header><button id="home" aria-label="Start">🏠</button><h1 id="title">Kocie klocki</h1><button id="chip" hidden></button><button id="mic" aria-label="Mów" hidden>🎤</button><button id="speak" aria-label="Powtórz">🔊</button></header><div id="heard"></div><main id="main"></main></div>
+<div id="app"><header><button id="home" aria-label="Start">🏠</button><h1 id="title">Kocie klocki</h1><button id="chip" hidden></button><button id="mic" aria-label="Mów" hidden>🎤</button></header><div id="heard"></div><main id="main"></main></div>
 <script>
 {
 /* ================= stan ================= */
-const KEY = 'kocie-klocki-v1', WERSJA = '8 (22.12.2026)'; /* WERSJA: podnieś przy każdej publikacji */
+const KEY = 'kocie-klocki-v1', WERSJA = '9 (23.12.2026)'; /* WERSJA: podnieś przy każdej publikacji */
 const blank = () => ({
   skills: {build: {lvl: 0, streak: 0, done: 0, hints: 0}, count: {lvl: 0, streak: 0, done: 0, hints: 0}, split: {done: 0, towers: {}}, dad: {done: 0},
     path: {done: 0, miss: 0}, bowls: {lvl: 0, streak: 0, done: 0, hints: 0}, mirror: {lvl: 0, streak: 0, done: 0}, beads: {lvl: 0, streak: 0, done: 0, hints: 0},
@@ -286,7 +296,7 @@ function askHow(kind, next) {
   const how = {g: GAMES[kind][1], a: ''}; wins = 0;
   const opts = [['po jednym', `<span class="mini">${singles(3)}</span>`], kind === 'count' ? ['wieżami', `<span class="mini">${tower()}${tower()}</span>`] : ['przez 10', `<span class="mini">${tower()}${singles(3)}</span>`], ['inaczej', '<span style="font-size:44px">💭</span>']];
   M.insertAdjacentHTML('beforeend', `<div class="row how">${opts.map(([l, pic]) => `<button data-how="${l}">${pic}${l}</button>`).join('')}<button class="go" id="howNext">Dalej ➜</button></div>`);
-  ask('Jak to policzyłaś? Pokaż i opowiedz.');
+  ask('Jak to policzyłaś? Pokaż i opowiedz.', 'Jak to policzyłaś?');
   M.querySelector('.how').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'howNext') { next(); return; }
@@ -316,10 +326,10 @@ const MIRROR = [{n: 6, k: 1, ax: 'v', name: '1 kolor'}, {n: 6, k: 2, ax: 'v', na
 /* twin: pole po drugiej stronie osi, mine: czy pole rysuje Emi, line: oś w układzie 100×100 */
 const SLANT = 'Uwaga, lustro stoi na ukos! Narysuj odbicie na białych kratkach.';
 const AXES = {
-  v: {twin: (r, c, n) => [r, n - 1 - c], mine: (r, c, n) => c >= n / 2, line: 'M50 -2V102', text: 'To jest lustro. Narysuj po prawej to samo, co po lewej, jak w lustrze.'},
-  h: {twin: (r, c, n) => [n - 1 - r, c], mine: (r, c, n) => r >= n / 2, line: 'M-2 50H102', text: 'Teraz lustro leży, jak woda w jeziorze. Narysuj na dole odbicie tego, co jest na górze.'},
-  d: {twin: (r, c) => [c, r], mine: (r, c) => c < r, line: 'M-2 -2L102 102', text: SLANT},
-  a: {twin: (r, c, n) => [n - 1 - c, n - 1 - r], mine: (r, c, n) => r + c > n - 1, line: 'M102 -2L-2 102', text: SLANT},
+  v: {twin: (r, c, n) => [r, n - 1 - c], mine: (r, c, n) => c >= n / 2, line: 'M50 -2V102', text: 'To jest lustro. Narysuj po prawej to samo, co po lewej, jak w lustrze.', brief: 'Narysuj jak w lustrze.'},
+  h: {twin: (r, c, n) => [n - 1 - r, c], mine: (r, c, n) => r >= n / 2, line: 'M-2 50H102', text: 'Teraz lustro leży, jak woda w jeziorze. Narysuj na dole odbicie tego, co jest na górze.', brief: 'Narysuj odbicie na dole.'},
+  d: {twin: (r, c) => [c, r], mine: (r, c) => c < r, line: 'M-2 -2L102 102', text: SLANT, brief: 'Lustro stoi na ukos! Narysuj odbicie.'},
+  a: {twin: (r, c, n) => [n - 1 - c, n - 1 - r], mine: (r, c, n) => r + c > n - 1, line: 'M102 -2L-2 102', text: SLANT, brief: 'Lustro stoi na ukos! Narysuj odbicie.'},
 };
 /* Kocie miski: dla każdego poziomu [liczba kotów, najmniej, najwięcej rybek na kota]; ostatnie 5 zadań się nie powtarza */
 const BOWLS = [[[2, 2, 5], [3, 2, 4]], [[2, 3, 7], [3, 2, 5], [4, 2, 4]], [[2, 5, 8], [3, 3, 6], [4, 3, 5]], [[2, 6, 9], [3, 4, 8], [4, 3, 6]]];
@@ -333,10 +343,14 @@ const plural = (n, one, few, many) => n === 1 ? one : (n % 10 >= 2 && n % 10 <= 
 /* ================= mowa: kotek mówi ================= */
 /* task = treść zadania: zostaje w dymku i to ją powtarza 🔊; hint = ostatnia wskazówka lub reakcja, w osobnym dymku pod spodem; mood = mina kotka */
 let task = '', hint = '', mood = 'ok';
+/* t = to, co kotek mówi (musi mieć nagranie); short = krótki napis na ekran, wyjęty z t, bez nagrania.
+   Gdy głosu nie ma (wyłączony albo nic nie zabrzmiało), na ekranie jest całe t, żeby nic nie zginęło. */
+let taskShort = '', hintShort = '', mute = false;
+const shown = (t, short) => S.voice && !mute && short || t;
 /* nowe zadanie albo pytanie */
-function ask(t) { task = t; hint = ''; mood = 'ok'; keepSay(); speak(t); }
-/* wskazówka lub reakcja: nie zastępuje zadania */
-function say(t) { if (!task) return ask(t); hint = t; keepSay(); speak(t); }
+function ask(t, short) { task = t; taskShort = short; hint = ''; mood = 'ok'; keepSay(); speak(t); }
+/* wskazówka lub reakcja: duża, a zadanie zostaje nad nią małym napisem */
+function say(t, short) { if (!task) return ask(t, short); hint = t; hintShort = short; keepSay(); speak(t); }
 
 /* Głos kotka to gotowe nagrania (głos syntetyczny Jelly z Azure): app/glos/spis.json mówi, gdzie w paczkach mp3 leży które zdanie.
    Zdania, którego nie ma w całości, szuka się w kawałkach (po : , „niż”), a na końcu jako wstęp + liczba. Bez nagrania kotek milczy, głosu iPada nie używamy.
@@ -396,7 +410,7 @@ const after = (ms, f) => setTimeout(function wait() { if (talking()) setTimeout(
 function speak(t) {
   stopTalk(); if (!S.voice || !t) return said = Promise.resolve(null);
   const no = talkNo; talkWait = Date.now() + 4000;
-  return said = play(t, no).catch(() => null).then(x => { if (!x && no === talkNo) talkWait = 0; return x; });
+  return said = play(t, no).catch(() => null).then(x => { if (no === talkNo) { if (!x) talkWait = 0; if (mute !== !x) { mute = !x; keepSay(); } } return x; });
 }
 async function play(t, no) {
   if (!spis && !await loadSpis()) return null;
@@ -513,7 +527,7 @@ function heard(text) {
   const n = parseNum(text);
   if (n !== null && st.onNum) { st.onNum(n); return; }
   for (const [re, fn] of ['home', 'place', 'adventure', 'skills', 'warmdone'].includes(view) ? [...CMDS, ...NAV] : CMDS) if (re.test(text.toLowerCase())) { fn(); return; }
-  say('Nie rozumiem. Powiedz liczbę albo dotknij ekranu.');
+  say('Nie rozumiem. Powiedz liczbę albo dotknij ekranu.', 'Powiedz liczbę albo dotknij ekranu.');
 }
 const mic = document.getElementById('mic');
 let dict = null, micErr = '';
@@ -533,7 +547,7 @@ function unlisten(me, lost) {
   if (!me || ear !== me) return;
   ear = null; clearTimeout(me.tm); mic.classList.remove('on'); hush(false);
   try { me.kill(); } catch {}
-  if (lost && !me.got) say('Nie rozumiem. Powiedz liczbę albo dotknij ekranu.');
+  if (lost && !me.got) say('Nie rozumiem. Powiedz liczbę albo dotknij ekranu.', 'Powiedz liczbę albo dotknij ekranu.');
 }
 function gotText(me, text) { if (ear !== me || me.got) return; me.got = true; clearTimeout(me.tm); me.tm = setTimeout(() => unlisten(me), 1000); heard(text); }
 document.addEventListener('pointerdown', e => { if (ear && !e.target.closest?.('#mic')) unlisten(ear); }, true);
@@ -565,7 +579,7 @@ const guest = (i, cls = '') => `<img class="kot ${cls}" src="${IMG(['kot-szary',
 const greyCat = (cls = '') => guest(0, cls);
 const whiteCat = (cls = '') => guest(1, cls);
 const fishSvg = () => `<img class="fish" src="${IMG('rybka')}" alt="">`;
-const sayBox = (t, m = mood) => `<div class="say">${cat(m)}<div class="words"><p id="sayText">${t}</p><p id="hintText" role="button" hidden></p></div></div>`;
+const sayBox = (t, m = mood) => `<div class="say">${cat(m)}<div class="words"><div class="txt"><p id="sayText">${t}</p><p id="hintText" role="button" hidden></p></div><button id="speak" aria-label="Powtórz">🔊</button></div></div>`;
 const brick = (c = 'var(--ten)') => `<div class="brick" style="--c:${c}"></div>`;
 const tower = (i = 0, tap) => `<div class="tower" ${tap ? `data-t="${i}" role="button"` : ''} aria-label="wieża 10">${brick().repeat(10)}</div>`;
 const singles = (n, tap) => `<div class="loose">${Array.from({length: n}, (_, i) => `<div ${tap ? `class="single" data-s="${i}" role="button"` : ''}>${brick('var(--one)')}</div>`).join('')}</div>`;
@@ -589,17 +603,19 @@ const happy = (word, sub, usual) => { word ||= st.miss || st.tried ? 'Nie podda�
 const eqTens = n => { const t = Math.floor(n / 10) * 10, u = n % 10; return t && u ? `${n} = ${t} + ${u}` : `${n}`; };
 const addBtns = () => `<button id="addT" aria-label="dodaj wieżę"><span class="mini">+ ${tower()}</span></button><button id="subT" aria-label="zabierz wieżę"><span class="mini">− ${tower()}</span></button>
   <button id="addS" aria-label="dodaj klocek">+ ${brick('var(--one)')}</button><button id="subS" aria-label="zabierz klocek">− ${brick('var(--one)')}</button>`;
-const keepSay = () => { const el = document.getElementById('sayText'), h = document.getElementById('hintText'); if (!el) return; el.textContent = task; h.textContent = hint; h.hidden = !hint; };
+const keepSay = () => { const el = document.getElementById('sayText'), h = document.getElementById('hintText'); if (!el) return; 
+  const put = (p, t) => { p.textContent = t; p.className = t.length > 70 ? 'long' : t.length > 30 ? 'mid' : ''; };
+  put(el, shown(task, taskShort)); put(h, shown(hint, hintShort)); h.hidden = !hint; el.closest('.say').classList.toggle('h', !!hint); };
 /* pomyłka: kotek myśli, wpisana liczba zostaje przez chwilę w przerywanej ramce */
-function oops(draw, text, sk) {
+function oops(draw, text, sk, short) {
   const s = st; s.hinted = s.tried = true; if (sk) missed(sk);
-  mood = 'think'; s.wrong = s.ans; s.ans = ''; draw(); say(text);
+  mood = 'think'; s.wrong = s.ans; s.ans = ''; draw(); say(text, short);
   if (s.wrong) setTimeout(() => { if (st === s && s.wrong) { s.wrong = ''; draw(); } }, 1500);
 }
-/* podpowiedź w 3 krokach: pytanie, wskazanie na obrazku (st.hl = 2), wspólne liczenie (3) */
+/* podpowiedź w 3 krokach: pytanie, wskazanie na obrazku (st.hl = 2), wspólne liczenie (3); krok = tekst albo [tekst, krótki napis] */
 function help(draw, steps, sk) {
   st.hinted = true; if (sk) sk.hints++;
-  st.hl = Math.min((st.hl || 0) + 1, steps.length); draw(); say(steps[st.hl - 1]);
+  st.hl = Math.min((st.hl || 0) + 1, steps.length); draw(); say(...[steps[st.hl - 1]].flat());
 }
 const count = (a, b) => Array.from({length: Math.abs(b - a) + 1}, (_, i) => a + (b < a ? -i : i)).join(', ');
 
@@ -717,9 +733,9 @@ let view = 'home', st = {};
 function go(v, arg) {
   if (v !== 'parent' && v !== 'tired' && tired()) v = 'tired';
   if (v === 'home') { S.adv.on = false; warm = null; }
-  visit++; pend = null; stopTalk(); task = hint = ''; mood = 'ok'; if (S.skills[v]?.recent) { settle(S.skills[v]); }
+  visit++; pend = null; stopTalk(); task = hint = taskShort = hintShort = ''; mood = 'ok'; if (S.skills[v]?.recent) { settle(S.skills[v]); }
   document.getElementById('levels')?.remove(); document.getElementById('cele')?.remove(); offward();
-  view = v; st = {}; M.onclick = null; document.body.dataset.bg = (v === 'place' ? arg : BG[v]) || ''; document.getElementById('heard').textContent = ''; V[v](arg); save();
+  view = v; st = {}; M.onclick = null; T.hidden = v === 'path' || v in GAMES; /* w grze tytuł ustępuje miejsca dymkowi */ document.body.dataset.bg = (v === 'place' ? arg : BG[v]) || ''; document.getElementById('heard').textContent = ''; V[v](arg); save();
 }
 const BG = {build: 'budowa', count: 'budowa', jump: 'budowa', minus: 'budowa', riddle: 'kuchnia', warmdone: 'park', split: 'budowa', dad: 'budowa', place: 'budowa', path: 'park', bowls: 'kuchnia', mirror: 'pracownia', beads: 'pracownia', adventure: 'park', skills: 'park'};
 const advLine = kind => { if (warm) return `<div class="chap">${warm.list.map((g, i) => `<span class="${i < warm.i ? 'd' : i === warm.i ? 'c' : ''}">☀</span>`).join('')}</div>`;
@@ -739,6 +755,11 @@ function tens(plus) {
     : st.k === 0 ? (lv === 2 ? `${a} ${word} ${b}. Rozłóż ${b} na dwie części, tak żeby najpierw ${plus ? 'zrobić' : 'została'} 10.` : plus ? `${a} dodać ${b}. Ile brakuje od ${a} do 10?` : `${a} odjąć ${b}. Ile zabrać, żeby zostało 10?`)
     : st.k === 1 ? (plus ? `Do dziesiątki poszło ${p1} z ${b}. Ile jeszcze zostało?` : `Masz zabrać ${b}, a zabrane jest ${p1}. Ile jeszcze zabrać?`)
     : lv === 3 ? `Ile to jest ${a} ${word} ${b}?` : lv === 0 && !plus ? `Zabrane ${b}. Ile zostało?` : `${plus ? 'Pełna dziesiątka i jeszcze' : 'Zostało 10. Zabierz jeszcze'} ${p2}. Ile ${plus ? 'razem' : 'zostanie'}?`;
+  /* krótkie napisy na ekran; działanie i liczby stoją obok */
+  const brief = () => st.k === -1 ? (plus ? 'Zapełnij ramkę!' : `Zabierz ${kl(b)}.`)
+    : st.k === 0 ? (lv === 2 ? `Rozłóż ${b} na dwie części.` : plus ? 'Ile brakuje do 10?' : 'Ile zabrać, żeby zostało 10?')
+    : st.k === 1 ? (plus ? 'Ile jeszcze zostało?' : 'Ile jeszcze zabrać?')
+    : lv === 3 ? 'Ile to jest?' : plus ? 'Ile razem?' : lv === 0 ? 'Ile zostało?' : 'Ile zostanie?';
   const eqHtml = () => {
     if (st.won) return !plus && lv === 0 && ![...st.gone].some(x => x[0] === 'o') ? `${a} − ${b} = 10 − ${b} + ${p1} = ${res}` : `${a} ${op} ${b} = ${a} ${op} ${p1} ${op} ${p2} = ${res}`;
     if (lv === 2) { const box = (i, v) => `<span class="box ${st.k === i ? 'now' : ''} ${st.k === i && st.wrong ? 'wrong' : ''}">${st.k > i ? v : st.k === i && (st.wrong || st.ans) || '&nbsp;'}</span>`; return `${a} ${op} ${b} = ${a} ${op} ${box(0, p1)} ${op} ${box(1, p2)} = ${box(2, res)}`; }
@@ -765,32 +786,33 @@ function tens(plus) {
       + (st.won ? '' : st.k < 0 ? '<div class="row"><button id="hint" aria-label="podpowiedź">💡</button></div>' : padHtml(st, lv === 2));
     keepSay();
   };
-  const step = k => { st.k = k; st.ans = st.wrong = ''; st.hl = 0; ask(question()); draw(); };
+  const step = k => { st.k = k; st.ans = st.wrong = ''; st.hl = 0; ask(question(), brief()); draw(); };
   const check = () => {
     const x = +st.ans;
     if (x === [p1, p2, res][st.k]) {
       if (st.k < 2) { step(st.k + 1); return; }
       const up = success(sk, st.hinted, TOP[key]); logIt(`Przez 10: ${a} ${op} ${b}${st.hinted ? ' (z podpowiedzią)' : ''}`);
       st.won = true; draw(); happy(up ? 'Nowy poziom!' : '', `${a} ${op} ${b} = ${res}`);
-      say(`Tak! ${plus ? `${a} i ${p1} to 10, i jeszcze ${p2}. Razem ${res}!` : `${a} odjąć ${b} to ${res}.`} ${up ? 'Nowy poziom!' : ''}`);
+      say(`Tak! ${plus ? `${a} i ${p1} to 10, i jeszcze ${p2}. Razem ${res}!` : `${a} odjąć ${b} to ${res}.`} ${up ? 'Nowy poziom!' : ''}`, plus ? `Razem ${res}!` : `${a} odjąć ${b} to ${res}.`);
       won(key, V[key]); return;
     }
     oops(draw, st.k === 0 ? (plus ? `${a} dodać ${x} to ${a + x}. Szukamy pełnej dziesiątki.` : x <= a ? `${a} odjąć ${x} to ${a - x}. Szukamy pełnej dziesiątki.` : `To więcej niż ${a}. Szukamy pełnej dziesiątki.`)
       : st.k === 1 ? `${p1} i ${x} to ${p1 + x}. A ${plus ? 'dodajemy' : 'zabieramy'} ${b}.`
       : lv === 3 ? `Jeszcze nie. Spróbuj przez dziesiątkę: ile ${plus ? `brakuje od ${a} do 10` : 'zabrać, żeby zostało 10'}?`
-      : lv === 0 && !plus ? 'Policz klocki, które zostały.' : `Jeszcze nie. ${plus ? `Dziesiątka jest pełna, licz dalej od 10.` : `Licz od 10 wstecz.`}`, sk);
+      : lv === 0 && !plus ? 'Policz klocki, które zostały.' : `Jeszcze nie. ${plus ? `Dziesiątka jest pełna, licz dalej od 10.` : `Licz od 10 wstecz.`}`, sk,
+      st.k === 0 ? (x <= a || plus ? `${a} ${word} ${x} to ${plus ? a + x : a - x}.` : `To więcej niż ${a}.`) : st.k === 1 ? '' : lv === 3 ? (plus ? `Ile brakuje od ${a} do 10?` : 'Ile zabrać, żeby zostało 10?') : lv === 0 && !plus ? '' : plus ? 'Licz dalej od 10.' : 'Licz od 10 wstecz.');
   };
-  const steps = () => st.k === -1 ? (plus ? ['Ile pustych pól ma ramka?', 'Puste pola są podświetlone. Tyle czerwonych klocków przełóż.', `Do 10 brakuje ${p1}. ${a} i ${p1} to 10.`]
-      : [`Ile klocków już zabrane? Trzeba zabrać ${b}.`, 'Możesz zacząć od podświetlonych. Zostanie pełna dziesiątka.', `Zabierz ${p1} obok ramki, zostanie 10. Potem jeszcze ${p2} z ramki.`])
+  const steps = () => st.k === -1 ? (plus ? ['Ile pustych pól ma ramka?', ['Puste pola są podświetlone. Tyle czerwonych klocków przełóż.', 'Przełóż tyle klocków, ile pustych pól.'], [`Do 10 brakuje ${p1}. ${a} i ${p1} to 10.`, `Do 10 brakuje ${p1}.`]]
+      : [[`Ile klocków już zabrane? Trzeba zabrać ${b}.`, 'Ile klocków już zabrane?'], ['Możesz zacząć od podświetlonych. Zostanie pełna dziesiątka.', 'Możesz zacząć od podświetlonych.'], `Zabierz ${p1} obok ramki, zostanie 10. Potem jeszcze ${p2} z ramki.`])
     : st.k === 0 ? (plus ? [`Ile pustych pól miałaby ramka, gdy leży w niej ${a}?`, 'Policz podświetlone pola.', `Licz dalej od ${a}: ${count(a + 1, 10)}. Ile to liczb?`]
       : [`Ile ${a} ma ponad dziesiątkę?`, 'Policz klocki obok ramki.', `Licz wstecz od ${a}: ${count(a - 1, 10)}. Ile to liczb?`])
-    : st.k === 1 ? [`Ile brakuje od ${p1} do ${b}?`, 'Przekreślone już poszły. Policz podświetlone.', `Licz dalej od ${p1}: ${count(p1 + 1, b)}. Ile to liczb?`]
+    : st.k === 1 ? [`Ile brakuje od ${p1} do ${b}?`, ['Przekreślone już poszły. Policz podświetlone.', 'Policz podświetlone.'], `Licz dalej od ${p1}: ${count(p1 + 1, b)}. Ile to liczb?`]
     : lv === 3 ? (plus ? [`Ile brakuje od ${a} do 10?`, `W ramce jest ${a}. Dopełnij ją w myślach do 10. Ile zostanie z ${b}?`, `${a} i ${p1} to 10. Zostało ${p2}. 10 i ${p2} to ile?`]
       : ['Ile zabrać, żeby zostało 10?', 'Najpierw zabierz w myślach te obok ramki. Potem resztę z ramki.', `${a} odjąć ${p1} to 10. Zostało do zabrania ${p2}. 10 odjąć ${p2} to ile?`])
     : lv === 0 && !plus ? ['Ile klocków widzisz jeszcze w ramce, a ile obok?', 'Policz niebieskie w ramce, potem te obok.', 'Policzmy razem, po jednym. Dotykaj palcem i licz na głos.']
     : plus ? [`10 i jeszcze ${p2}. Jak nazywa się ta liczba?`, `Pełna ramka to 10. Licz dalej jeszcze ${p2}.`, `Policzmy: 10, a dalej ${count(11, res)}.`]
-      : [`Zabierz ${p2} z dziesiątki. Możesz użyć palców.`, 'Podświetlone klocki znikną. Ile zostanie?', `Licz wstecz od 10: ${count(9, res)}.`];
-  ask(question()); draw();
+      : [[`Zabierz ${p2} z dziesiątki. Możesz użyć palców.`, `Zabierz ${p2} z dziesiątki.`], ['Podświetlone klocki znikną. Ile zostanie?', 'Ile zostanie bez podświetlonych?'], `Licz wstecz od 10: ${count(9, res)}.`];
+  ask(question(), brief()); draw();
   st.onNum = n => { if (st.k >= 0 && !st.won) { st.wrong = ''; st.ans = String(n); draw(); } };
   M.onclick = e => {
     if (st.won) return;
@@ -799,9 +821,9 @@ function tens(plus) {
     else if (c && st.k === -1) {
       st.gone.add(c.dataset.c); sfx('off');
       if (st.gone.size === b) step(2);
-      else { draw(); if (st.gone.size === p1 && [...st.gone].every(i => i[0] === 'o')) say(`Została pełna dziesiątka. Zabierz jeszcze ${p2}.`); }
+      else { draw(); if (st.gone.size === p1 && [...st.gone].every(i => i[0] === 'o')) say(`Została pełna dziesiątka. Zabierz jeszcze ${p2}.`, `Zabierz jeszcze ${p2}.`); }
     }
-    else if (x || c) say(plus ? 'Ramka jest pełna. Wpisz, ile jest razem.' : `Już zabrane ${b}. Wpisz, ile zostało.`);
+    else if (x || c) say(plus ? 'Ramka jest pełna. Wpisz, ile jest razem.' : `Już zabrane ${b}. Wpisz, ile zostało.`, plus ? 'Wpisz, ile jest razem.' : 'Wpisz, ile zostało.');
     else if (btn?.id === 'hint') help(draw, steps(), sk);
     else if (btn && st.k >= 0) { if (padKey(btn, st)) draw(); else if (btn.id === 'ok' && st.ans) check(); }
   };
@@ -810,10 +832,10 @@ function tens(plus) {
 const V = {
   home() {
     T.textContent = 'Kocie miasteczko';
-    M.innerHTML = sayBox('Cześć! Dokąd idziemy?') + `<div class="mapwrap">${mapSvg()}</div>
+    M.innerHTML = sayBox('') + `<div class="mapwrap">${mapSvg()}</div>
       <div class="row" style="justify-content:space-between"><button class="go" id="warm" style="font-size:24px;font-weight:800">☀️ ${day().run?.i ? `Dokończ ${day().run.i}/5` : `Rozgrzewka${day().warm ? ' ✓' : ''}`}</button><button class="small" id="lock" aria-label="Dla rodzica">🔒</button></div>`;
     document.getElementById('warm').onclick = () => startWarm();
-    ask('Cześć! Dokąd idziemy? Dotknij miejsca na mapie.' + (mic.hidden ? '' : ' Możesz też do mnie mówić.'));
+    ask('Cześć! Dokąd idziemy? Dotknij miejsca na mapie.' + (mic.hidden ? '' : ' Możesz też do mnie mówić.'), 'Dokąd idziemy?');
     /* rodzic: przytrzymaj kłódkę 2 sekundy */
     const lock = document.getElementById('lock');
     hold(lock, 2000, () => go('parent'), () => say('To miejsce tylko dla rodzica.'));
@@ -858,8 +880,8 @@ const V = {
         <button id="hint" aria-label="podpowiedź">💡</button><button class="go" id="ok">Gotowe ✓</button></div>`;
       keepSay();
     };
-    ask(`Zbuduj liczbę ${st.n}. Wieża ma 10 klocków.`); draw();
-    st.onNum = n => say(n === st.n ? `Tak, ${n}! Teraz zbuduj ją z klocków.` : `Budujemy ${st.n}.`);
+    ask(`Zbuduj liczbę ${st.n}. Wieża ma 10 klocków.`, `Zbuduj liczbę ${st.n}.`); draw();
+    st.onNum = n => say(n === st.n ? `Tak, ${n}! Teraz zbuduj ją z klocków.` : `Budujemy ${st.n}.`, n === st.n ? 'Teraz zbuduj ją z klocków.' : '');
     M.onclick = e => {
       const b = e.target.closest('button'); if (!b || st.won) return;
       if (b.id === 'addT') { if (st.t < 9) { st.t++; sfx('brick'); } }
@@ -867,16 +889,16 @@ const V = {
       else if (b.id === 'subT') { if (st.t) { st.t--; sfx('off'); st.fixed = true; } }
       else if (b.id === 'subS') { if (st.s) { st.s--; sfx('off'); st.fixed = true; } }
       else if (b.id === 'hint') {
-        help(draw, [`Ile pełnych dziesiątek jest w liczbie ${st.n}? Tyle postaw wież.`, 'Podkreślona cyfra mówi, ile wież. Druga mówi, ile pojedynczych klocków.',
+        help(draw, [[`Ile pełnych dziesiątek jest w liczbie ${st.n}? Tyle postaw wież.`, `Ile pełnych dziesiątek jest w liczbie ${st.n}?`], ['Podkreślona cyfra mówi, ile wież. Druga mówi, ile pojedynczych klocków.', 'Podkreślona cyfra mówi, ile wież.'],
           `Policzmy: ${Array.from({length: d}, (_, i) => (i + 1) * 10).join(', ')}. To ${d} ${plural(d, 'wieża', 'wieże', 'wież')}. ${u ? `I jeszcze ${u} ${plural(u, 'klocek', 'klocki', 'klocków')}.` : 'I żadnego pojedynczego.'}`], sk); return; }
       else if (b.id === 'ok') {
         const have = st.t * 10 + st.s;
         if (have === st.n) {
           const up = success(sk, st.hinted); logIt(`Zbuduj ${st.n}${st.hinted ? ' (z podpowiedzią)' : ''}`);
-          st.won = true; draw(); happy(up ? 'Nowy poziom!' : '', String(st.n)); say(`Jest ${st.n}! ${st.t && st.s ? st.t * 10 + ' i ' + st.s + '.' : ''} ${up ? 'Nowy poziom: większe liczby!' : ''}`);
+          st.won = true; draw(); happy(up ? 'Nowy poziom!' : '', String(st.n)); say(`Jest ${st.n}! ${st.t && st.s ? st.t * 10 + ' i ' + st.s + '.' : ''} ${up ? 'Nowy poziom: większe liczby!' : ''}`, `Jest ${st.n}!`);
           won('build', V.build); return;
         }
-        oops(draw, `Masz ${have}. Chcemy ${st.n}. ${have < st.n ? 'Trzeba więcej.' : 'Trochę za dużo.'} Spróbuj jeszcze raz.`, sk); return;
+        oops(draw, `Masz ${have}. Chcemy ${st.n}. ${have < st.n ? 'Trzeba więcej.' : 'Trochę za dużo.'} Spróbuj jeszcze raz.`, sk, `Masz ${have}. ${have < st.n ? 'Trzeba więcej.' : 'Trochę za dużo.'}`); return;
       } else return;
       draw();
     };
@@ -891,19 +913,20 @@ const V = {
     const check = () => {
       if (+st.ans === n) {
         const up = success(sk, st.hinted); logIt(`Ile? ${n}${st.hinted ? ' (z podpowiedzią)' : ''}`);
-        st.won = true; draw(); happy(up ? 'Nowy poziom!' : '', String(n)); say(`Tak! ${n}. ${up ? 'Nowy poziom!' : ''}`); won('count', V.count); return;
+        st.won = true; draw(); happy(up ? 'Nowy poziom!' : '', String(n)); say(`Tak! ${n}. ${up ? 'Nowy poziom!' : ''}`, `Tak! ${n}.`); won('count', V.count); return;
       }
       const x = +st.ans, swap = n % 10 && x === n % 10 * 10 + Math.floor(n / 10), near = Math.abs(x - n) === 1 && n % 10;
       st.hl = near && !swap ? 3 : 2;
-      oops(draw, swap ? 'Te same cyfry, tylko w innej kolejności! Najpierw mówimy wieże, potem pojedyncze klocki.' : near ? 'Bardzo blisko! Policz jeszcze raz pojedyncze klocki.' : 'Hmm, sprawdźmy razem. Najpierw policz wieże po 10, potem pojedyncze klocki.', sk);
+      oops(draw, swap ? 'Te same cyfry, tylko w innej kolejności! Najpierw mówimy wieże, potem pojedyncze klocki.' : near ? 'Bardzo blisko! Policz jeszcze raz pojedyncze klocki.' : 'Hmm, sprawdźmy razem. Najpierw policz wieże po 10, potem pojedyncze klocki.', sk,
+        swap ? 'Te same cyfry, tylko w innej kolejności!' : near ? 'Policz jeszcze raz pojedyncze klocki.' : 'Najpierw policz wieże po 10.');
     };
     st.onNum = x => { if (!st.won) { st.wrong = ''; st.ans = String(x); draw(); } };
-    ask('Ile tu jest klocków? Wieża ma 10.'); draw();
+    ask('Ile tu jest klocków? Wieża ma 10.', 'Ile tu jest klocków?'); draw();
     M.onclick = e => {
       const b = e.target.closest('button'); if (!b || st.won) return;
       if (padKey(b, st)) draw();
       else if (b.id === 'hint') { const t = Math.floor(n / 10), u = n % 10;
-        help(draw, ['Ile tu jest pełnych wież?', 'Popatrz na wieże w ramce. Każda to 10. Ile to razem?', `Policzmy wieże: ${Array.from({length: t}, (_, i) => (i + 1) * 10).join(', ')}. ${u ? `Teraz pojedyncze: licz dalej od ${t * 10}.` : 'Pojedynczych nie ma.'}`], sk); }
+        help(draw, ['Ile tu jest pełnych wież?', ['Popatrz na wieże w ramce. Każda to 10. Ile to razem?', 'Każda to 10. Ile to razem?'], [`Policzmy wieże: ${Array.from({length: t}, (_, i) => (i + 1) * 10).join(', ')}. ${u ? `Teraz pojedyncze: licz dalej od ${t * 10}.` : 'Pojedynczych nie ma.'}`, u ? `Teraz pojedyncze: licz dalej od ${t * 10}.` : 'Pojedynczych nie ma.']], sk); }
       else if (b.id === 'ok' && st.ans) check();
     };
   },
@@ -930,12 +953,12 @@ const V = {
       st.cut = i;
       if (!found.has(i)) {
         found.add(i); sk.towers[n] = [...found]; sk.done++; logIt(`Rozkład ${n} = ${i} + ${n - i}`);
-        say(found.size === n - 1 ? `${n} to ${i} i ${n - i}. Wow! Masz wszystkie sposoby na ${n}!` : `${n} to ${i} i ${n - i}. Nowy sposób! Znajdziesz inny?`);
+        say(found.size === n - 1 ? `${n} to ${i} i ${n - i}. Wow! Masz wszystkie sposoby na ${n}!` : `${n} to ${i} i ${n - i}. Nowy sposób! Znajdziesz inny?`, found.size === n - 1 ? `Masz wszystkie sposoby na ${n}!` : 'Nowy sposób! Znajdziesz inny?');
         draw(); happy(found.size === n - 1 ? 'Wszystkie!' : 'Nowy sposób!', `${n} = ${i} + ${n - i}`); won('split', null, 1800);
-      } else { sfx('brick'); say(`${i} i ${n - i}. Ten już masz. A może inaczej?`); draw(); }
+      } else { sfx('brick'); say(`${i} i ${n - i}. Ten już masz. A może inaczej?`, 'Ten już masz. A może inaczej?'); draw(); }
     };
     st.onNum = x => cut(x);
-    ask(`Ta wieża ma ${n} klocków. Dotknij klocka, a wieża rozłoży się na dwie części.`); draw();
+    ask(`Ta wieża ma ${n} klocków. Dotknij klocka, a wieża rozłoży się na dwie części.`, 'Dotknij klocka.'); draw();
     M.onclick = e => {
       const k = e.target.closest('[data-i]'), b = e.target.closest('button');
       if (k) cut(Math.min(+k.dataset.i + 1, n - 1));
@@ -958,16 +981,16 @@ const V = {
           sk.done++; logIt(`Pod kocykiem: ${n} = ${a} + ${ans}${st.hinted ? ' (z podpowiedzią)' : ''}`);
           st.won = true; draw(); happy('', `${n} = ${a} + ${ans}`); say(`Tak! ${n} to ${a} i ${ans}.`); won('split', V.split); return;
         }
-        oops(draw, `Jeszcze nie. ${tip}`);
+        oops(draw, `Jeszcze nie. ${tip}`, null, tipShort);
       };
-      const tip = `Widać ${a}. Licz dalej na palcach, aż będzie ${n}. Ile palców?`;
-      ask(`Wieża ma ${n} ${plural(n, 'klocek', 'klocki', 'klocków')}. Widać ${a}. Ile schowało się pod kocykiem?`); draw();
+      const tip = `Widać ${a}. Licz dalej na palcach, aż będzie ${n}. Ile palców?`, tipShort = `Licz dalej na palcach, aż będzie ${n}.`;
+      ask(`Wieża ma ${n} ${plural(n, 'klocek', 'klocki', 'klocków')}. Widać ${a}. Ile schowało się pod kocykiem?`, 'Ile schowało się pod kocykiem?'); draw();
       st.onNum = x => { if (!st.won) { st.wrong = ''; st.ans = String(x); draw(); } };
       M.onclick = e => {
         const b = e.target.closest('button'); if (!b || st.won) return;
         if (padKey(b, st)) draw();
         else if (b.id === 'ok' && st.ans) check();
-        else if (b.id === 'hint') help(draw, [`Ile brakuje od ${a} do ${n}?`, tip, `Policzmy: ${count(a + 1, n)}. Ile to było liczb?`]);
+        else if (b.id === 'hint') help(draw, [`Ile brakuje od ${a} do ${n}?`, [tip, tipShort], `Policzmy: ${count(a + 1, n)}. Ile to było liczb?`]);
       };
     }
   },
@@ -983,14 +1006,14 @@ const V = {
       <div class="stage" style="align-items:center;gap:24px">
       <button id="mDad" style="min-height:160px;font-size:28px;font-weight:800">${cat('ok', 'big2')}${greyCat('big2')}<br>Gram z tatą</button>
       <button id="mCat" style="min-height:160px;font-size:28px;font-weight:800">${cat('ok', 'big2')}${whiteCat('big2')}<br>Gram z kotkiem</button></div>`;
-    ask(`Wyścig do pola ${END}! Z kim grasz?`);
-    M.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    ask(`Wyścig do pola ${END}! Z kim grasz?`, 'Z kim grasz?');
+    M.onclick = e => { const b = e.target.closest('button'); if (!b || b.id === 'speak') return;
       if (b.dataset.end) { S.pathEnd = +b.dataset.end; save(); V.path(); return; }
       st.mode = b.id === 'mDad' ? 'dad' : 'cat'; start(); };
 
     function start() {
       Object.assign(st, {pos: [0, 0], turn: 0, roll: 0, target: null, busy: false, rounds: 0, ask: false, names: ['Ty', st.mode === 'dad' ? 'Tata' : 'Kotek']});
-      draw(); ask('Rzuć kostką i przesuń kotka. Rybka to skok o 10, czyli jeden rząd w dół!');
+      draw(); ask('Rzuć kostką i przesuń kotka. Rybka to skok o 10, czyli jeden rząd w dół!', 'Rzuć kostką i przesuń kotka.');
       M.onclick = click;
     }
     const other = cls => st.mode === 'dad' ? greyCat(cls) : whiteCat(cls);
@@ -1021,17 +1044,17 @@ const V = {
     function rolled() {
       st.busy = false; st.second = false; mood = 'ok'; st.target = Math.min(END, st.pos[st.turn] + st.roll); draw();
       const orSay = mic.hidden ? '' : ' albo powiedz liczbę';
-      if (isCat()) ask(`Kotek wyrzucił ${st.roll}. Pomóż mu: policz skoki. Gdzie stanie? Dotknij pola${orSay}.`);
-      else ask(`${st.roll}! ${st.turn === 0 ? 'Policz skoki na głos.' : 'Tato, policz skoki na głos.'} Gdzie stanie kotek? Dotknij pola${orSay}.`);
+      if (isCat()) ask(`Kotek wyrzucił ${st.roll}. Pomóż mu: policz skoki. Gdzie stanie? Dotknij pola${orSay}.`, 'Gdzie stanie?');
+      else ask(`${st.roll}! ${st.turn === 0 ? 'Policz skoki na głos.' : 'Tato, policz skoki na głos.'} Gdzie stanie kotek? Dotknij pola${orSay}.`, 'Gdzie stanie kotek?');
     }
     /* ruch pole po polu z liczeniem na głos (Siegler i Ramani); źle usłyszana liczba nie jest pomyłką */
     function step(n, voice) {
       if (st.target === null || st.busy) return;
       const from = st.pos[st.turn], t = st.target;
-      if (n !== t && voice) { say(`Słyszę ${n}. Policz jeszcze raz i dotknij pola.`); return; }
+      if (n !== t && voice) { say(`Słyszę ${n}. Policz jeszcze raz i dotknij pola.`, `Słyszę ${n}. Policz jeszcze raz.`); return; }
       if (n !== t) {
         S.skills.path.miss++;
-        if (!st.second) { st.second = true; mood = 'think'; draw(); say(`${from ? `Kotek stoi na polu ${from}` : 'Kotek stoi na starcie'}, a kostka pokazuje ${st.roll}. Policz skoki jeszcze raz.`); return; }
+        if (!st.second) { st.second = true; mood = 'think'; draw(); say(`${from ? `Kotek stoi na polu ${from}` : 'Kotek stoi na starcie'}, a kostka pokazuje ${st.roll}. Policz skoki jeszcze raz.`, 'Policz skoki jeszcze raz.'); return; }
       }
       const seq = Array.from({length: t - from}, (_, i) => from + i + 1), gap = n !== t ? 750 : 600;
       st.busy = true; ask((n !== t ? 'Policzmy razem: ' : 'Tak! ') + seq.join(', ') + '.');
@@ -1046,7 +1069,7 @@ const V = {
       if (FISH.includes(n) && n + 10 <= END) {
         /* rybka: w siatce po 10 skok o 10 to dokładnie jeden rząd w dół */
         const land = n + 10; draw([n, land]);
-        ask(`Rybka! Skok o 10, jeden rząd w dół. ${n} i 10 to ${land}.`);
+        ask(`Rybka! Skok o 10, jeden rząd w dół. ${n} i 10 to ${land}.`, `Rybka! ${n} i 10 to ${land}.`);
         setTimeout(() => { if (!live()) return; st.pos[st.turn] = land; draw([land], 'drop'); after(1600, () => live() && next(land, true)); }, 1200);
         return;
       }
@@ -1064,18 +1087,18 @@ const V = {
       if (st.turn === 1) st.rounds++;
       st.turn = 1 - st.turn;
       /* co 3 rundy: porównywanie liczb w kontekście wyścigu */
-      if (st.turn === 0 && st.rounds % 3 === 0) { st.ask = true; draw(); ask(`${msg} ${st.names[0]}: ${st.pos[0]}, ${st.names[1].toLowerCase()}: ${st.pos[1]}. Kto prowadzi?`); return; }
+      if (st.turn === 0 && st.rounds % 3 === 0) { st.ask = true; draw(); ask(`${msg} ${st.names[0]}: ${st.pos[0]}, ${st.names[1].toLowerCase()}: ${st.pos[1]}. Kto prowadzi?`, 'Kto prowadzi?'); return; }
       draw(); turnSay(msg);
     }
     function turnSay(msg = '') {
-      ask(msg + (st.turn === 1 ? (st.mode === 'dad' ? ' Teraz tata.' : ' Teraz kotek.') : ' Twoja kolej.'));
+      ask(msg + (st.turn === 1 ? (st.mode === 'dad' ? ' Teraz tata.' : ' Teraz kotek.') : ' Twoja kolej.'), st.turn === 0 ? 'Twoja kolej.' : st.mode === 'dad' ? 'Teraz tata.' : 'Teraz kotek.');
       if (isCat()) after(1800, () => { if (live()) roll(); });
     }
     function answer(w) {
       const [a, b] = st.pos, ok = a === b ? 2 : a > b ? 0 : 1, nm = i => i === 0 ? 'Ty' : st.names[1].toLowerCase();
       const t = w !== ok ? (a === b ? `Oboje stoicie na ${a}. To remis!` : `Spójrz: ${Math.max(a, b)} to więcej niż ${Math.min(a, b)}. ${ok === 0 ? 'Prowadzisz Ty' : `Prowadzi ${nm(ok)}`}.`)
         : (a === b ? `Tak, remis! Oboje na ${a}.` : `Tak! ${Math.max(a, b)} to więcej niż ${Math.min(a, b)}.`);
-      st.ask = false; draw(); if (w === ok) celebrate('Tak!', a === b ? `${a} = ${b}` : `${Math.max(a, b)} > ${Math.min(a, b)}`, 1300); ask(t + ' Twoja kolej.');
+      st.ask = false; draw(); if (w === ok) celebrate('Tak!', a === b ? `${a} = ${b}` : `${Math.max(a, b)} > ${Math.min(a, b)}`, 1300); ask(t + ' Twoja kolej.', a === b ? 'Remis! Twoja kolej.' : `${Math.max(a, b)} to więcej niż ${Math.min(a, b)}.`);
     }
     st.onNum = n => step(n, true);
     function click(e) {
@@ -1105,16 +1128,16 @@ const V = {
     const check = () => {
       if (+st.ans === st.per) {
         const up = success(sk, st.hinted, 3); logIt(`Miski: ${K * per} rybek dla ${K} kotów${st.hinted ? ' (z podpowiedzią)' : ''}`);
-        st.won = true; draw(); happy(up ? 'Nowy poziom!' : '', `po ${per}`); say(`Tak! ${K * per} ${plural(K * per, 'rybka', 'rybki', 'rybek')} dla ${K} ${plural(K, 'kota', 'kotów', 'kotów')} to po ${per}. ${up ? 'Nowy poziom: więcej kotów i rybek!' : ''}`);
+        st.won = true; draw(); happy(up ? 'Nowy poziom!' : '', `po ${per}`); say(`Tak! ${K * per} ${plural(K * per, 'rybka', 'rybki', 'rybek')} dla ${K} ${plural(K, 'kota', 'kotów', 'kotów')} to po ${per}. ${up ? 'Nowy poziom: więcej kotów i rybek!' : ''}`, `Tak! Po ${per}.`);
         won('bowls', V.bowls); return;
       }
       st.hl = 2; oops(draw, 'Policz rybki w podświetlonej misce.', sk);
     };
     const full = () => {
-      if (st.b.every(x => x === st.b[0])) { st.ask = true; st.hl = 0; draw(); ask('Po równo! Każdy kot ma tyle samo. Ile rybek ma każdy kot?'); }
-      else say('Czy każdy kot ma tyle samo? Przełóż rybki strzałką.');
+      if (st.b.every(x => x === st.b[0])) { st.ask = true; st.hl = 0; draw(); ask('Po równo! Każdy kot ma tyle samo. Ile rybek ma każdy kot?', 'Ile rybek ma każdy kot?'); }
+      else say('Czy każdy kot ma tyle samo? Przełóż rybki strzałką.', 'Czy każdy kot ma tyle samo?');
     };
-    ask(`Mamy ${K * per} ${plural(K * per, 'rybkę', 'rybki', 'rybek')} i ${K} ${plural(K, 'kota', 'koty', 'kotów')}. Podziel rybki po równo. Dotknij miski, żeby dać rybkę.`); draw();
+    ask(`Mamy ${K * per} ${plural(K * per, 'rybkę', 'rybki', 'rybek')} i ${K} ${plural(K, 'kota', 'koty', 'kotów')}. Podziel rybki po równo. Dotknij miski, żeby dać rybkę.`, 'Podziel rybki po równo.'); draw();
     st.onNum = n => { if (st.ask && !st.won) { st.wrong = ''; st.ans = String(n); draw(); } };
     M.onclick = e => {
       const b = e.target.closest('button'); if (!b || st.won) return;
@@ -1126,7 +1149,7 @@ const V = {
       }
       if (b.dataset.b && st.pile > 0) { st.b[+b.dataset.b]++; st.pile--; sfx('fish'); draw(); if (!st.pile) full(); }
       else if (b.dataset.u) { st.b[+b.dataset.u]--; st.pile++; sfx('off'); draw(); }
-      else if (b.id === 'hint') help(draw, [`Jest ${K} ${plural(K, 'kot', 'koty', 'kotów')} i każdy chce tyle samo. Od czego zaczniesz?`, 'Dawaj po jednej rybce, po kolei. Teraz podświetlona miska.', 'Zawsze dawaj tam, gdzie rybek jest najmniej. Aż stos zniknie.'], sk);
+      else if (b.id === 'hint') help(draw, [[`Jest ${K} ${plural(K, 'kot', 'koty', 'kotów')} i każdy chce tyle samo. Od czego zaczniesz?`, 'Każdy kot chce tyle samo. Od czego zaczniesz?'], ['Dawaj po jednej rybce, po kolei. Teraz podświetlona miska.', 'Dawaj po jednej rybce, po kolei.'], ['Zawsze dawaj tam, gdzie rybek jest najmniej. Aż stos zniknie.', 'Dawaj tam, gdzie rybek jest najmniej.']], sk);
     };
   },
 
@@ -1135,7 +1158,7 @@ const V = {
     T.textContent = 'Kocie lustro';
     const sk = S.skills.mirror, {n, k, ax} = MIRROR[Math.min(sk.lvl, MIRROR.length - 1)], axis = ax[rnd(0, ax.length - 1)];
     const pal = ['#e63946', '#1e6fd9', '#ffb703', '#2a9d4b', '#8e44ad'].slice(0, k), NAMES = ['czerwony', 'niebieski', 'żółty', 'zielony', 'fioletowy'];
-    const {twin, mine, line, text} = AXES[axis];
+    const {twin, mine, line, text, brief} = AXES[axis];
     const all = Array.from({length: n * n}, (_, i) => i), at = i => [Math.floor(i / n), i % n];
     const own = i => mine(...at(i), n), twinOf = i => { const [r, c] = twin(...at(i), n); return r * n + c; };
     const cells = all.map(i => !own(i) && Math.random() < .5 ? rnd(1, k) : 0);
@@ -1148,7 +1171,7 @@ const V = {
         <div class="row colors">${k > 1 ? pal.map((c, i) => `<button data-col="${i + 1}" style="--c:${c}" class="${st.col === i + 1 ? 'sel' : ''}" aria-label="${NAMES[i]}"></button>`).join('') : ''}<button class="go" id="check">Gotowe ✓</button></div>`;
       keepSay();
     };
-    ask(text); draw();
+    ask(text, brief); draw();
     M.onclick = e => {
       if (st.won) return;
       const c = e.target.closest('[data-i]'), b = e.target.closest('button');
@@ -1156,12 +1179,13 @@ const V = {
       else if (b?.dataset.col) { st.col = +b.dataset.col; draw(); }
       else if (b?.id === 'check') {
         const bad = all.filter(i => own(i) && st.cells[i] !== st.cells[twinOf(i)]);
-        if (!bad.length) { st.bad = []; st.won = true; const up = success(sk, false, MIRROR.length - 1); logIt('Lustro: symetria'); draw(); happy(up ? 'Nowy poziom!' : '', '', 'Jak w lustrze!'); say(`Jak w lustrze! ${up ? `Nowy poziom: ${MIRROR[sk.lvl].name}!` : ''}`); won('mirror', V.mirror); }
-        else if (!all.some(i => own(i) && st.cells[i])) say('Najpierw zamaluj kratki po swojej stronie lustra.');
+        if (!bad.length) { st.bad = []; st.won = true; const up = success(sk, false, MIRROR.length - 1); logIt('Lustro: symetria'); draw(); happy(up ? 'Nowy poziom!' : '', '', 'Jak w lustrze!'); say(`Jak w lustrze! ${up ? `Nowy poziom: ${MIRROR[sk.lvl].name}!` : ''}`, 'Jak w lustrze!'); won('mirror', V.mirror); }
+        else if (!all.some(i => own(i) && st.cells[i])) say('Najpierw zamaluj kratki po swojej stronie lustra.', 'Zamaluj kratki po swojej stronie.');
         else { /* najpierw Emi szuka sama, kratki zaznaczamy dopiero przy drugim sprawdzeniu */
           const first = !st.miss, k = bad.length; st.bad = first ? [] : bad;
           oops(draw, first ? `Prawie! ${k} ${plural(k, 'kratka', 'kratki', 'kratek')} się nie ${plural(k, 'zgadza', 'zgadzają', 'zgadza')}. Znajdziesz ${k === 1 ? 'ją' : 'je'}?`
-            : `Sprawdź ${k === 1 ? 'zaznaczoną kratkę' : 'zaznaczone kratki'}. ${'da'.includes(axis) ? 'Przechyl głowę tak, żeby lustro stało prosto.' : 'Kratka przy lustrze odbija kratkę przy lustrze.'}`, sk);
+            : `Sprawdź ${k === 1 ? 'zaznaczoną kratkę' : 'zaznaczone kratki'}. ${'da'.includes(axis) ? 'Przechyl głowę tak, żeby lustro stało prosto.' : 'Kratka przy lustrze odbija kratkę przy lustrze.'}`, sk,
+            first ? `${k} ${plural(k, 'kratka', 'kratki', 'kratek')} się nie ${plural(k, 'zgadza', 'zgadzają', 'zgadza')}.` : `Sprawdź ${k === 1 ? 'zaznaczoną kratkę' : 'zaznaczone kratki'}.`);
         }
       }
     };
@@ -1192,17 +1216,17 @@ const V = {
       keepSay();
     };
     const listen = () => 'Posłuchaj: ' + seq.map((t, i) => blank(i) ? 'puste miejsce' : name(t)).join(', ') + '.';
-    ask(gap ? 'Zgubiły się dwa koraliki. Jakie to były?' : 'Jaki koralik będzie dalej? Dokończ wzór.'); draw();
+    ask(gap ? 'Zgubiły się dwa koraliki. Jakie to były?' : 'Jaki koralik będzie dalej? Dokończ wzór.', gap ? 'Jakie to były koraliki?' : 'Dokończ wzór.'); draw();
     M.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.id === 'hint') { if (st.filled.length < 2) help(draw, ['Który kawałek się powtarza?', 'Ten podświetlony kawałek się powtarza. Znajdź go dalej.', listen()], sk); return; }
+      if (b.id === 'hint') { if (st.filled.length < 2) help(draw, ['Który kawałek się powtarza?', ['Ten podświetlony kawałek się powtarza. Znajdź go dalej.', 'Ten podświetlony kawałek się powtarza.'], [listen(), 'Posłuchaj wzoru.']], sk); return; }
       if (!b.dataset.o || st.filled.length >= 2) return;
       const t = opts[+b.dataset.o], want = seq[at + st.filled.length];
       if (t === want) {
         st.filled.push(t); if (st.filled.length < 2) sfx('brick'); draw();
-        if (st.filled.length === 2) { const up = success(sk, st.hinted, 3); logIt(`Koraliki: wzór ${unit}`); happy(up ? 'Nowy poziom!' : '', '', 'Piękny wzór!'); say(`Piękny wzór! ${up ? 'Nowy poziom: trudniejsze wzory!' : ''}`); won('beads', V.beads); }
+        if (st.filled.length === 2) { const up = success(sk, st.hinted, 3); logIt(`Koraliki: wzór ${unit}`); happy(up ? 'Nowy poziom!' : '', '', 'Piękny wzór!'); say(`Piękny wzór! ${up ? 'Nowy poziom: trudniejsze wzory!' : ''}`, 'Piękny wzór!'); won('beads', V.beads); }
         else say(`Tak, ${name(t)}. A potem?`);
-      } else oops(draw, `Hmm, ${name(t)}? ${listen()}`, sk);
+      } else oops(draw, `Hmm, ${name(t)}? ${listen()}`, sk, `Hmm, ${name(t)}? Posłuchaj.`);
     };
   },
 
@@ -1219,7 +1243,7 @@ const V = {
            <div class="row">${addBtns()}<button class="go" id="ok">Pytam tatę ✓</button></div>`);
       keepSay();
     };
-    ask('Zbuduj coś dla taty. Potem tata zgaduje, ile to klocków.'); draw();
+    ask('Zbuduj coś dla taty. Potem tata zgaduje, ile to klocków.', 'Zbuduj coś dla taty.'); draw();
     st.onNum = n => { if (st.asked) say(n === st.t * 10 + st.s ? `Tak, ${n}! Tata ma rację.` : `${n}? Sprawdź jeszcze raz, tato!`); };
     M.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -1227,8 +1251,8 @@ const V = {
       else if (b.id === 'addS') { if (st.s < 19) { st.s++; sfx('brick'); } }
       else if (b.id === 'subT') { if (st.t) { st.t--; sfx('off'); } }
       else if (b.id === 'subS') { if (st.s) { st.s--; sfx('off'); } }
-      else if (b.id === 'ok') { if (!st.t && !st.s) return; st.asked = true; S.skills.dad.done++; logIt(`Zadanie dla taty: ${st.t * 10 + st.s}`); ask('Zapytaj tatę: ile tu jest? Czy tata ma rację?'); }
-      else if (b.id === 'reveal') { document.getElementById('sol').hidden = false; say(`Tu jest ${st.t * 10 + st.s}. Tata dobrze policzył?`); return; }
+      else if (b.id === 'ok') { if (!st.t && !st.s) return; st.asked = true; S.skills.dad.done++; logIt(`Zadanie dla taty: ${st.t * 10 + st.s}`); ask('Zapytaj tatę: ile tu jest? Czy tata ma rację?', 'Zapytaj tatę: ile tu jest?'); }
+      else if (b.id === 'reveal') { document.getElementById('sol').hidden = false; say(`Tu jest ${st.t * 10 + st.s}. Tata dobrze policzył?`, `Tu jest ${st.t * 10 + st.s}.`); return; }
       else if (b.id === 'next') { V.dad(); return; }
       else return;
       draw();
@@ -1298,12 +1322,13 @@ const V = {
     const check = () => {
       if (+st.ans === ans) {
         const up = success(sk, st.hinted, TOP.riddle); logIt(`Zagadka: ${eq}${st.hinted ? ' (z podpowiedzią)' : ''}`);
-        st.won = true; draw(); happy(up ? 'Nowy poziom!' : '', String(ans)); say(`Tak! ${ans}. ${up ? 'Nowy poziom: trudniejsze zagadki!' : ''}`);
+        st.won = true; draw(); happy(up ? 'Nowy poziom!' : '', String(ans)); say(`Tak! ${ans}. ${up ? 'Nowy poziom: trudniejsze zagadki!' : ''}`, `Tak! ${ans}.`);
         won('riddle', V.riddle); return;
       }
-      st.help = true; st.hl = Math.max(st.hl || 0, 2); oops(draw, `Jeszcze nie. Ułóż to z klocków. ${tip}`, sk);
+      st.help = true; st.hl = Math.max(st.hl || 0, 2); oops(draw, `Jeszcze nie. Ułóż to z klocków. ${tip}`, sk, tip);
     };
-    ask(text); draw();
+    /* poziom 4 nie ma kart z liczbami, więc cała treść zostaje na ekranie */
+    ask(text, lv < 3 && text.match(/[^.]*\?$/)[0].trim()); draw();
     st.onNum = n => { if (!st.won) { st.wrong = ''; st.ans = String(n); draw(); } };
     M.onclick = e => {
       const btn = e.target.closest('button'); if (!btn || st.won) return;
@@ -1314,7 +1339,7 @@ const V = {
         if (st.hl) st.help = true;
         /* krok 3: kotek kładzie pierwszą liczbę, resztę robi Emi */
         if (st.hl >= 2 && !st.laid) { st.laid = true; st.put = Array.from({length: a}, (_, i) => i); }
-        help(draw, [k === 'cmp' ? 'Kto ma więcej rybek? Jak to porównać?' : k === 'miss' ? 'Czy ma już dosyć, czy trzeba dołożyć?' : 'Co się tu dzieje: przybywa czy ubywa?', tip,
+        help(draw, [k === 'cmp' ? ['Kto ma więcej rybek? Jak to porównać?', 'Kto ma więcej rybek?'] : k === 'miss' ? 'Czy ma już dosyć, czy trzeba dołożyć?' : ['Co się tu dzieje: przybywa czy ubywa?', 'Przybywa czy ubywa?'], tip,
           `Położyłem ${a}. ${{addF: `Dołóż ${b}`, addC: `Dołóż ${b}`, subF: `Zabierz ${b}`, subC: `Zabierz ${b}`, cmp: `Zabierz ${b}, tyle ma biały kot`, miss: `Dokładaj, aż będzie ${b}`}[k]} i policz.`], sk); }
     };
   },
@@ -1326,7 +1351,7 @@ const V = {
       <div class="big" style="font-size:48px;text-align:center">Rozgrzewka zrobiona! ☀️</div></div>
       <div class="row"><button class="go" data-go="home">Na mapę ➜</button></div>`;
     celebrate('Rozgrzewka zrobiona!', '☀☀☀☀☀', 2200);
-    ask('Rozgrzewka zrobiona! Pięć różnych zadań. Brawo za wytrwałość!');
+    ask('Rozgrzewka zrobiona! Pięć różnych zadań. Brawo za wytrwałość!', 'Brawo za wytrwałość!');
   },
 
   skills() {
@@ -1342,7 +1367,7 @@ const V = {
       ['Rozkładam liczby 5–10', splitDone, 6], ['Dzielę po równo', got('bowls'), 4], ['Rysuję jak w lustrze', got('mirror'), MIRROR.length],
       ['Widzę wzory', got('beads'), 4], [`Kocia ścieżka do ${S.pathEnd === 100 ? 100 : 50}`, Math.min(sk.path.done, 5), 5], ['Dom dla kotka', Math.min(S.adv.ch, 7), 7], ['Zadania dla taty', Math.min(sk.dad.done, 6), 6]];
     M.innerHTML = sayBox('', 'happy') + (S.stars ? `<div class="skill"><b>Zbudowane domy</b><span class="stars">${'⭐'.repeat(Math.min(S.stars, 12))}${S.stars > 12 ? ' ' + S.stars : ''}</span></div>` : '') + `<div class="skills">${rows.map(([l, k, m]) => `<div class="skill"><b>${l}</b>${meter(k, m)}</div>`).join('')}</div>`;
-    ask('Zobacz, co już umiesz! Każdy zielony klocek to nowa umiejętność.');
+    ask('Zobacz, co już umiesz! Każdy zielony klocek to nowa umiejętność.', 'Zobacz, co już umiesz!');
   },
 
   tired() {
@@ -1351,7 +1376,7 @@ const V = {
       <div class="big" style="font-size:44px;text-align:center">Dziś było super! 🌙</div>
       <p style="font-size:24px;text-align:center;max-width:560px">Misja na dziś poza ekranem: ${mission()}</p></div>
       <div class="row"><button class="small" id="more" aria-label="Dla rodzica">🔒</button></div>`;
-    ask('Kotek jest zmęczony i idzie spać. Wracamy jutro! ' + mission());
+    ask('Kotek jest zmęczony i idzie spać. Wracamy jutro! ' + mission(), 'Wracamy jutro!');
     const more = document.getElementById('more');
     hold(more, 2000, () => { extra += 5; go('home'); }, () => say('Kotek śpi. Wracamy jutro!'));
   },
@@ -1450,8 +1475,7 @@ const mission = () => MISSIONS[dayIdx() % MISSIONS.length];
 const question = () => QUESTIONS[dayIdx() % QUESTIONS.length];
 
 document.getElementById('home').onclick = () => go('home');
-document.getElementById('speak').onclick = () => speak(task);
-M.addEventListener('click', e => { if (e.target.closest('#hintText')) speak(hint); const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go, g.dataset.arg); });
+M.addEventListener('click', e => { if (e.target.closest('#speak')) speak(task); else if (e.target.closest('#hintText')) speak(hint); const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go, g.dataset.arg); });
 
 /* możliwości platformy Claude, gdy aplikacja działa jako artefakt */
 (async () => {
